@@ -105,9 +105,9 @@ app.get("/api/auth/me", authenticate, asyncRoute(async (req, res) => {
 const resources = {
   customers: {
     table: "customers",
-    fields: ["name", "email", "phone", "segment", "notes"],
+    fields: ["name", "email", "phone", "segment", "notes", "status"],
     required: ["name"],
-    schema: z.object({ name:z.string().min(1).max(160), email:z.string().email().max(254).optional().or(z.literal("")), phone:z.string().max(40).optional(), segment:z.string().max(60).optional(), notes:z.string().max(2000).optional() })
+    schema: z.object({ name:z.string().min(1).max(160), email:z.string().email().max(254).optional().or(z.literal("")), phone:z.string().max(40).optional(), segment:z.string().max(60).optional(), notes:z.string().max(2000).optional(), status:z.enum(["active","inactive"]).optional() })
   },
   leads: {
     table: "leads",
