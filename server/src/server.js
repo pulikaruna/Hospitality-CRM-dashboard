@@ -121,6 +121,22 @@ const resources = {
     required: ["booking_code", "service_name"],
     schema: z.object({ booking_code:z.string().min(2).max(50), service_name:z.string().min(1).max(200), start_date:z.string().date().optional().or(z.literal("")), end_date:z.string().date().optional().or(z.literal("")), total_amount:z.coerce.number().min(0).max(999999999).optional(), currency:z.string().length(3).optional(), status:z.enum(["pending","confirmed","cancelled","completed","payment_due"]).optional() })
   }
+  ,suppliers: {
+    table: "suppliers", fields: ["name","email","phone","category","location","payment_terms","status"],
+    schema: z.object({ name:z.string().min(1).max(160), email:z.string().email().max(254).optional().or(z.literal("")), phone:z.string().max(40).optional(), category:z.string().max(80).optional(), location:z.string().max(160).optional(), payment_terms:z.string().max(80).optional(), status:z.enum(["active","review","inactive"]).optional() })
+  },
+  properties: {
+    table: "properties", fields: ["name","location","property_type","room_count","occupancy_pct","status"],
+    schema: z.object({ name:z.string().min(1).max(160), location:z.string().max(160).optional(), property_type:z.string().max(80).optional(), room_count:z.coerce.number().int().min(0).max(100000).optional(), occupancy_pct:z.coerce.number().min(0).max(100).optional(), status:z.enum(["active","inactive","maintenance"]).optional() })
+  },
+  packages: {
+    table: "packages", fields: ["name","details","package_type","availability_units","price","currency","status"],
+    schema: z.object({ name:z.string().min(1).max(160), details:z.string().max(2000).optional(), package_type:z.string().max(80).optional(), availability_units:z.coerce.number().int().min(0).max(1000000).optional(), price:z.coerce.number().min(0).max(999999999).optional(), currency:z.string().length(3).optional(), status:z.enum(["active","draft","archived"]).optional() })
+  },
+  invoices: {
+    table: "invoices", fields: ["invoice_number","bill_to","booking_ref","invoice_date","amount","currency","status"],
+    schema: z.object({ invoice_number:z.string().min(2).max(50), bill_to:z.string().min(1).max(160), booking_ref:z.string().max(50).optional(), invoice_date:z.string().date().optional(), amount:z.coerce.number().min(0).max(999999999).optional(), currency:z.string().length(3).optional(), status:z.enum(["due","paid","overdue","void"]).optional() })
+  }
 };
 
 for (const [resource, config] of Object.entries(resources)) {
