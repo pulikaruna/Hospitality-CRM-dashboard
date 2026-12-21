@@ -2,6 +2,7 @@ name = "hospitality360-api"
 main = "src/worker.js"
 compatibility_date = "2026-12-21"
 workers_dev = true
+routes = [{ pattern = "api.khushiseo.in/*", zone_name = "khushiseo.in" }]
 
 [[d1_databases]]
 binding = "DB"
