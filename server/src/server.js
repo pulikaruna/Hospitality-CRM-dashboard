@@ -92,7 +92,10 @@ app.post("/api/auth/login", asyncRoute(async (req, res) => {
 
 app.get("/api/auth/me", authenticate, asyncRoute(async (req, res) => {
   const result = await pool.query(
-    "SELECT id, full_name, email, role FROM users WHERE id = $1 AND tenant_id = $2 AND is_active = TRUE",
+    `SELECT u.id, u.full_name AS name, u.email, u.role,
+            t.name AS tenant, t.slug AS workspace
+       FROM users u JOIN tenants t ON t.id = u.tenant_id
+      WHERE u.id = $1 AND u.tenant_id = $2 AND u.is_active = TRUE AND t.status = 'active'`,
     [req.user.sub, req.user.tenantId]
   );
   if (!result.rowCount) return res.status(401).json({ error: "User is no longer active" });
