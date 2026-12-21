@@ -12,6 +12,10 @@ A multi-tenant hospitality CRM foundation for hotels, DMCs, tour operators and t
 
 ## Frontend
 
+Set `VITE_API_URL` in a local `.env` file (see `.env.example`). The demo can be used without a live API; select **Connect live workspace** to authenticate against the configured API.
+
+The live frontend currently connects leads, bookings and customers to the authenticated API. Suppliers, properties, packages and invoices remain browser-local demo registers until their API resources are implemented.
+
 ```bash
 npm install
 npm run dev
