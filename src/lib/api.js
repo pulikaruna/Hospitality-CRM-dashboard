@@ -1,4 +1,4 @@
-const API_BASE = (import.meta.env.VITE_API_URL || "").replace(/\/$/, "");
+const API_BASE = (import.meta.env.VITE_API_URL || "https://api.khushiseo.in").replace(/\/$/, "");
 
 async function request(path, { token, ...options } = {}) {
   const response = await fetch(`${API_BASE}${path}`, {
