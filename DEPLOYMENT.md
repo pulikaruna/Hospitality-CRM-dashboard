@@ -1,60 +1,106 @@
-# Deployment checklist
+# Free-tier deployment: Hospitality360
 
-The repository is prepared for a separate frontend and persistent Node.js API. No production resources are provisioned by this repository.
+This project uses Cloudflare's free developer-platform allowances for the demo/MVP. No paid Render service or managed PostgreSQL instance is required. Free usage is capped and may stop serving requests when a quota is exceeded.
 
-## 1. Frontend — Cloudflare Pages
+## Architecture
 
-Create a Pages project from this repository:
+- Frontend: Cloudflare Pages at `demo.khushiseo.in`
+- API: Cloudflare Worker at `api.khushiseo.in`
+- Database: Cloudflare D1 (SQLite-compatible)
+- File storage: Cloudflare R2 (optional; use only within the free allowance)
 
-- Production branch: `main`
-- Build command: `npm run build`
-- Build output directory: `dist`
-- Environment variable: `VITE_API_URL=https://api.khushiseo.in`
-- Custom domain: `demo.khushiseo.in`
+The `server/` folder is the earlier Express/PostgreSQL prototype. The Cloudflare deployment uses `worker/` and its D1 migration files.
 
-After adding the domain in Cloudflare Pages, follow the DNS instructions shown in the Cloudflare dashboard. Do not change the existing `khushiseo.in` root website or its current deployment.
+## 1. Create the D1 database
 
-## 2. API — persistent Node.js hosting
+In the Cloudflare dashboard:
 
-Use a host that supports a continuously running Node.js service and environment variables.
+1. Open **Workers & Pages → D1 SQL Database**.
+2. Create a database named `hospitality360-db`.
+3. Copy its database ID.
+4. In the GitHub repository settings, add this Actions secret:
+   - `CLOUDFLARE_D1_DATABASE_ID` = the D1 database ID.
 
-- Repository: `pulikaruna/Hospitality-CRM-dashboard`
-- Service root directory: `server`
-- Runtime: Node.js 22 or a compatible current LTS
-- Install/build command: `npm install`
-- Start command: `npm start`
-- Custom API domain: `api.khushiseo.in`
+## 2. Create a Cloudflare API token for deployment
 
-Configure these environment variables in the hosting provider's secret manager:
+Create a scoped API token with the minimum permissions needed for this deployment:
 
-- `NODE_ENV=production`
-- `PORT` (use the provider's assigned port)
-- `DATABASE_URL` (private PostgreSQL connection string)
-- `DATABASE_SSL=true` when required by the database provider
-- `JWT_SECRET` (unique random secret, at least 32 characters)
-- `JWT_EXPIRES_IN=8h`
-- `CORS_ORIGINS=https://demo.khushiseo.in`
-- `OWNER_TENANT_NAME`, `OWNER_TENANT_SLUG`, `OWNER_NAME`, `OWNER_EMAIL`, `OWNER_PASSWORD` for the one-time owner bootstrap
+- Account: Workers Scripts — Edit
+- Account: D1 — Edit
+- Zone: Workers Routes — Edit for `khushiseo.in`
+- Zone: Zone — Read for `khushiseo.in`
 
-Do not put secrets in GitHub files or browser environment variables. Never use a production password in a demo screenshot.
+Add these GitHub Actions repository secrets:
 
-## 3. PostgreSQL setup
+- `CLOUDFLARE_API_TOKEN`
+- `CLOUDFLARE_ACCOUNT_ID`
+- `CLOUDFLARE_D1_DATABASE_ID`
 
-1. Provision a PostgreSQL database.
-2. Apply `server/schema.sql` to that database.
-3. Configure the API's `DATABASE_URL`.
-4. Run `npm run seed-owner` once from the API service environment with the owner bootstrap variables set.
-5. Remove or rotate the one-time owner bootstrap password after confirming login.
+Do not put these values in source files or commit them.
 
-## 4. Smoke tests
+## 3. Deploy the API and apply its database migration
 
-- Open `https://api.khushiseo.in/api/health`; expect a JSON status of `ok`.
+1. Open the repository's **Actions** tab.
+2. Select **Deploy Hospitality360 API to Cloudflare**.
+3. Select **Run workflow** on branch `main`.
+4. Wait for the D1 migration and Worker deployment steps to finish.
+
+The Worker route is configured for `api.khushiseo.in/*`. The domain must be active in the same Cloudflare account/zone.
+
+## 4. Add Worker secrets
+
+In Cloudflare dashboard, open **Workers & Pages → hospitality360-api → Settings → Variables and Secrets**. Add:
+
+- `JWT_SECRET`: a cryptographically random secret of at least 32 characters.
+- `BOOTSTRAP_SECRET`: a separate one-time random secret.
+
+The non-secret CORS variable is configured as `https://demo.khushiseo.in`.
+
+## 5. Create the first demo workspace owner
+
+Send one POST request to:
+
+`https://api.khushiseo.in/api/setup/bootstrap`
+
+Include header `x-bootstrap-secret: YOUR_BOOTSTRAP_SECRET` and JSON body:
+
+```json
+{
+  "tenantName": "Hospitality360 Demo",
+  "tenantSlug": "demo-hospitality",
+  "name": "Workspace Owner",
+  "email": "YOUR_LOGIN_EMAIL",
+  "password": "CHOOSE_A_UNIQUE_PASSWORD_AT_LEAST_12_CHARACTERS"
+}
+```
+
+The bootstrap endpoint only works while the users table is empty. After it succeeds, delete the `BOOTSTRAP_SECRET` Worker secret immediately. Keep `JWT_SECRET`.
+
+Login in the app using workspace slug `demo-hospitality`, the email and password you chose.
+
+## 6. Deploy the frontend to Cloudflare Pages
+
+1. Open **Workers & Pages → Create → Pages → Connect to Git**.
+2. Select `pulikaruna/Hospitality-CRM-dashboard`, branch `main`.
+3. Framework preset: **Vite**.
+4. Build command: `npm run build`.
+5. Build output directory: `dist`.
+6. Add build environment variable `VITE_API_URL=https://api.khushiseo.in`.
+7. Deploy, then add custom domain `demo.khushiseo.in` in the Pages project.
+
+Do not change the root `khushiseo.in` website or its existing DNS records.
+
+## 7. Smoke test
+
+- `GET https://api.khushiseo.in/api/health` returns `{"status":"ok",...}`.
 - Open `https://demo.khushiseo.in`.
-- Use the **Connect live workspace** form with the tenant slug and owner credentials.
-- Create a test lead, booking, customer, supplier, property, package and invoice.
-- Confirm records remain after signing out and signing in again.
-- Confirm one tenant cannot see another tenant's records.
+- Connect using the owner credentials created above.
+- Add a lead, booking, customer, supplier, property, package and invoice.
+- Refresh and sign in again; confirm records persist.
+- Verify records from a second tenant are never visible in the first tenant.
 
-## 5. Before public customer onboarding
+## Free-plan limits and operational cautions
 
-Complete a security review, role-specific authorization, audit logs, tenant onboarding and suspension, password reset/invitation flows, backups and restore drills, monitoring, alerting, rate limits, data retention and privacy terms. The current implementation is an MVP foundation and must not be treated as production-certified.
+Current published Cloudflare free allowances include 100,000 Worker requests per day, 10 ms CPU per Worker invocation, D1 5 million rows read and 100,000 rows written per day with 5 GB total D1 storage, and R2 10 GB-month Standard storage plus monthly operation allowances. Cloudflare Pages currently allows up to 500 builds per month. Limits can change; check the official pricing and limits pages before launch.
+
+When a free quota is exceeded, requests or writes may be rejected until the allowance resets. This is suitable for a prototype and controlled demo, not a promise of uninterrupted production service. Set usage alerts and maintain database exports/backups. Before real customer onboarding, complete role-based authorization, password reset/invitations, audit logs, tenant lifecycle administration, backups and restore drills, privacy/legal review, monitoring, and security testing.
