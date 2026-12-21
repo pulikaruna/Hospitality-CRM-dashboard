@@ -137,12 +137,29 @@ for (const [resource, config] of Object.entries(resources)) {
     const fields = config.fields.filter((field) => data[field] !== undefined && data[field] !== "");
     const columns = ["tenant_id", "created_by", ...fields];
     const values = [req.user.tenantId, req.user.sub, ...fields.map((field) => data[field])];
-    const placeholders = values.map((_, index) => `$${index + 1}`);
+    const placeholders = values.map((_, index) => `${index + 1}`);
     const result = await pool.query(
       `INSERT INTO ${config.table} (${columns.join(", ")}) VALUES (${placeholders.join(", ")}) RETURNING *`,
       values
     );
     res.status(201).json({ data: result.rows[0] });
+  }));
+
+  app.patch(`/api/${resource}/:id`, authenticate, asyncRoute(async (req, res) => {
+    const parsed = config.schema.partial().safeParse(req.body);
+    if (!parsed.success) return res.status(400).json({ error: "Invalid update", details: parsed.error.flatten() });
+    const data = parsed.data;
+    const fields = config.fields.filter((field) => data[field] !== undefined);
+    if (!fields.length) return res.status(400).json({ error: "No fields to update" });
+    const assignments = fields.map((field, index) => `${field} = ${index + 1}`);
+    if (config.table === "leads") assignments.push("updated_at = NOW()");
+    const values = [...fields.map((field) => data[field]), req.params.id, req.user.tenantId];
+    const result = await pool.query(
+      `UPDATE ${config.table} SET ${assignments.join(", ")} WHERE id = ${fields.length + 1} AND tenant_id = ${fields.length + 2} RETURNING *`,
+      values
+    );
+    if (!result.rowCount) return res.status(404).json({ error: "Record not found" });
+    res.json({ data: result.rows[0] });
   }));
 }
 
