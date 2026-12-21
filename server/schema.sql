@@ -29,6 +29,7 @@ CREATE TABLE IF NOT EXISTS customers (
   phone TEXT,
   segment TEXT,
   notes TEXT,
+  status TEXT NOT NULL DEFAULT 'active' CHECK (status IN ('active','inactive')),
   created_by UUID REFERENCES users(id),
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -133,3 +134,5 @@ CREATE INDEX IF NOT EXISTS idx_suppliers_tenant_status ON suppliers(tenant_id, s
 CREATE INDEX IF NOT EXISTS idx_properties_tenant_name ON properties(tenant_id, name);
 CREATE INDEX IF NOT EXISTS idx_packages_tenant_status ON packages(tenant_id, status);
 CREATE INDEX IF NOT EXISTS idx_invoices_tenant_date ON invoices(tenant_id, invoice_date DESC);
+
+ALTER TABLE customers ADD COLUMN IF NOT EXISTS status TEXT NOT NULL DEFAULT 'active';
