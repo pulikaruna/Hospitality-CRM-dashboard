@@ -12,8 +12,8 @@ const { Pool } = pg;
 const app = express();
 const port = Number(process.env.PORT || 4000);
 const jwtSecret = process.env.JWT_SECRET || "";
-if (process.env.NODE_ENV === "production" && jwtSecret.length < 32) {
-  throw new Error("JWT_SECRET must be at least 32 characters in production.");
+if (jwtSecret.length < 32) {
+  throw new Error("Set JWT_SECRET to a random value of at least 32 characters in server/.env.");
 }
 
 const pool = new Pool({
@@ -47,7 +47,7 @@ function authenticate(req, res, next) {
   const token = header.startsWith("Bearer ") ? header.slice(7) : "";
   if (!token) return res.status(401).json({ error: "Authentication required" });
   try {
-    req.user = jwt.verify(token, jwtSecret);
+    req.user = jwt.verify(token, jwtSecret, { issuer: "hospitality360-api", audience: "hospitality360-app" });
     next();
   } catch {
     return res.status(401).json({ error: "Invalid or expired session" });
