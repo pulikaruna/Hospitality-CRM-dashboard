@@ -132,7 +132,7 @@ function App() {
         ...previous,
         "Leads & Enquiries": leadResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.contact_name,contact:row.email||row.phone||"—",requirement:row.requirement,source:row.source||"—",owner:"Workspace team",status:title(row.stage),value:money(row.estimated_value)})),
         "Bookings": bookingResult.data.map(row=>({id:row.booking_code,_uuid:row.id,name:row.customer_name||"Customer",contact:"—",requirement:row.service_name,date:row.start_date||"—",status:title(row.status),value:money(row.total_amount,row.currency||"INR")})),
-        "Customers": customerResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.email||row.phone||"—",segment:row.segment||"—",bookings:"—",owner:"Workspace team",status:"Active",value:"—"})),
+        "Customers": customerResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.email||row.phone||"—",segment:row.segment||"—",bookings:"—",owner:"Workspace team",status:title(row.status),value:"—"})),
         "Suppliers": supplierResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.email||row.phone||"—",category:row.category||"—",location:row.location||"—",value:row.payment_terms||"—",status:title(row.status)})),
         "Properties & Rooms": propertyResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.location||"—",category:row.property_type||"—",inventory:String(row.room_count||0)+" rooms",occupancy:String(row.occupancy_pct||0)+"%",status:title(row.status),value:"—"})),
         "Packages & Tours": packageResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.details||"—",category:row.package_type||"—",inventory:String(row.availability_units||0)+" available",occupancy:"—",status:title(row.status),value:money(row.price,row.currency||"INR")})),
@@ -179,7 +179,7 @@ function App() {
           : active==="Bookings"
           ? {booking_code:"BK-"+Date.now().toString().slice(-8),service_name:form.requirement,start_date:form.date||undefined,total_amount:amount,currency:"INR",status:"pending"}
           : active==="Customers"
-          ? {name:form.name,email:form.contact.includes("@")?form.contact:undefined,phone:form.contact.includes("@")?undefined:form.contact,segment:form.segment}
+          ? {name:form.name,email:form.contact.includes("@")?form.contact:undefined,phone:form.contact.includes("@")?undefined:form.contact,segment:form.segment,status:"active"}
           : active==="Suppliers"
           ? {name:form.name,email:form.contact.includes("@")?form.contact:undefined,phone:form.contact.includes("@")?undefined:form.contact,category:form.category,location:form.location,payment_terms:form.value,status:"active"}
           : active==="Properties & Rooms"
@@ -202,11 +202,11 @@ function App() {
   }
 
   async function changeStatus(id,status) {
-    if (apiToken && ["Leads & Enquiries","Bookings","Suppliers","Properties & Rooms","Packages & Tours","Invoices"].includes(active)) {
+    if (apiToken && ["Leads & Enquiries","Bookings","Customers","Suppliers","Properties & Rooms","Packages & Tours","Invoices"].includes(active)) {
       const row=rows.find(item=>item.id===id);
       const stageMap={"Proposal sent":"proposal_sent","Payment due":"payment_due"};
       const field=active==="Leads & Enquiries"?"stage":"status";
-      const resourceMap={"Leads & Enquiries":"leads","Bookings":"bookings","Suppliers":"suppliers","Properties & Rooms":"properties","Packages & Tours":"packages","Invoices":"invoices"};
+      const resourceMap={"Leads & Enquiries":"leads","Bookings":"bookings","Customers":"customers","Suppliers":"suppliers","Properties & Rooms":"properties","Packages & Tours":"packages","Invoices":"invoices"};
       const value=stageMap[status]||status.toLowerCase().replaceAll(" ","_");
       try {
         await api.update(resourceMap[active],row?row._uuid||row.id:id,{[field]:value},apiToken);
