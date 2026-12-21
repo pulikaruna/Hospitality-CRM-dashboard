@@ -122,8 +122,9 @@ function App() {
   async function loadLiveRecords(token) {
     setApiBusy(true);
     try {
-      const [leadResult, bookingResult, customerResult] = await Promise.all([
-        api.list("leads",token), api.list("bookings",token), api.list("customers",token)
+      const [leadResult, bookingResult, customerResult, supplierResult, propertyResult, packageResult, invoiceResult] = await Promise.all([
+        api.list("leads",token), api.list("bookings",token), api.list("customers",token),
+        api.list("suppliers",token), api.list("properties",token), api.list("packages",token), api.list("invoices",token)
       ]);
       const money = (value,currency="INR") => new Intl.NumberFormat("en-IN",{style:"currency",currency,maximumFractionDigits:0}).format(Number(value||0));
       const title = (value) => String(value||"").replaceAll("_"," ").replace(/^./,letter=>letter.toUpperCase());
@@ -131,7 +132,11 @@ function App() {
         ...previous,
         "Leads & Enquiries": leadResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.contact_name,contact:row.email||row.phone||"—",requirement:row.requirement,source:row.source||"—",owner:"Workspace team",status:title(row.stage),value:money(row.estimated_value)})),
         "Bookings": bookingResult.data.map(row=>({id:row.booking_code,_uuid:row.id,name:row.customer_name||"Customer",contact:"—",requirement:row.service_name,date:row.start_date||"—",status:title(row.status),value:money(row.total_amount,row.currency||"INR")})),
-        "Customers": customerResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.email||row.phone||"—",segment:row.segment||"—",bookings:"—",owner:"Workspace team",status:"Active",value:"—"}))
+        "Customers": customerResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.email||row.phone||"—",segment:row.segment||"—",bookings:"—",owner:"Workspace team",status:"Active",value:"—"})),
+        "Suppliers": supplierResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.email||row.phone||"—",category:row.category||"—",location:row.location||"—",value:row.payment_terms||"—",status:title(row.status)})),
+        "Properties & Rooms": propertyResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.location||"—",category:row.property_type||"—",inventory:String(row.room_count||0)+" rooms",occupancy:String(row.occupancy_pct||0)+"%",status:title(row.status),value:"—"})),
+        "Packages & Tours": packageResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.name,contact:row.details||"—",category:row.package_type||"—",inventory:String(row.availability_units||0)+" available",occupancy:"—",status:title(row.status),value:money(row.price,row.currency||"INR")})),
+        "Invoices": invoiceResult.data.map(row=>({id:row.invoice_number,_uuid:row.id,name:row.bill_to,contact:row.booking_ref||"—",date:row.invoice_date||"—",status:title(row.status),value:money(row.amount,row.currency||"INR")}))
       }));
     } catch (error) {
       setNotice("Live data could not be loaded: "+error.message);
@@ -167,12 +172,22 @@ function App() {
     e.preventDefault();
     if (apiToken && ["Leads & Enquiries","Bookings","Customers"].includes(active)) {
       try {
+        const resourceMap={"Leads & Enquiries":"leads","Bookings":"bookings","Customers":"customers","Suppliers":"suppliers","Properties & Rooms":"properties","Packages & Tours":"packages","Invoices":"invoices"};
+        const amount = Number(String(form.value||"0").replace(/[^0-9.]/g,""));
         const data = active==="Leads & Enquiries"
-          ? {contact_name:form.name,email:form.contact.includes("@")?form.contact:undefined,phone:form.contact.includes("@")?undefined:form.contact,requirement:form.requirement,source:form.source,estimated_value:Number(String(form.value||"0").replace(/[^0-9.]/g,""))}
+          ? {contact_name:form.name,email:form.contact.includes("@")?form.contact:undefined,phone:form.contact.includes("@")?undefined:form.contact,requirement:form.requirement,source:form.source,estimated_value:amount}
           : active==="Bookings"
-          ? {booking_code:"BK-"+Date.now().toString().slice(-8),service_name:form.requirement,start_date:form.date||undefined,total_amount:Number(String(form.value||"0").replace(/[^0-9.]/g,"")),currency:"INR",status:"pending"}
-          : {name:form.name,email:form.contact.includes("@")?form.contact:undefined,phone:form.contact.includes("@")?undefined:form.contact,segment:form.segment};
-        await api.create(active==="Leads & Enquiries"?"leads":active.toLowerCase(),data,apiToken);
+          ? {booking_code:"BK-"+Date.now().toString().slice(-8),service_name:form.requirement,start_date:form.date||undefined,total_amount:amount,currency:"INR",status:"pending"}
+          : active==="Customers"
+          ? {name:form.name,email:form.contact.includes("@")?form.contact:undefined,phone:form.contact.includes("@")?undefined:form.contact,segment:form.segment}
+          : active==="Suppliers"
+          ? {name:form.name,email:form.contact.includes("@")?form.contact:undefined,phone:form.contact.includes("@")?undefined:form.contact,category:form.category,location:form.location,payment_terms:form.value,status:"active"}
+          : active==="Properties & Rooms"
+          ? {name:form.name,location:form.contact,property_type:form.category,room_count:Number(String(form.inventory||"0").replace(/[^0-9]/g,"")),occupancy_pct:Number(String(form.occupancy||"0").replace(/[^0-9.]/g,"")),status:"active"}
+          : active==="Packages & Tours"
+          ? {name:form.name,details:form.contact,package_type:form.category,availability_units:Number(String(form.inventory||"0").replace(/[^0-9]/g,"")),price:amount,currency:"INR",status:"active"}
+          : {invoice_number:"INV-"+Date.now().toString().slice(-8),bill_to:form.name,booking_ref:form.contact,invoice_date:form.date||undefined,amount,currency:"INR",status:"due"};
+        await api.create(resourceMap[active],data,apiToken);
         await loadLiveRecords(apiToken);
         setModalOpen(false); setForm({}); setNotice(config.singular+" saved to live workspace"); setTimeout(()=>setNotice(""),2800);
       } catch(error) { setNotice("Save failed: "+error.message); setTimeout(()=>setNotice(""),3500); }
@@ -187,13 +202,14 @@ function App() {
   }
 
   async function changeStatus(id,status) {
-    if (apiToken && ["Leads & Enquiries","Bookings"].includes(active)) {
+    if (apiToken && ["Leads & Enquiries","Bookings","Suppliers","Properties & Rooms","Packages & Tours","Invoices"].includes(active)) {
       const row=rows.find(item=>item.id===id);
       const stageMap={"Proposal sent":"proposal_sent","Payment due":"payment_due"};
       const field=active==="Leads & Enquiries"?"stage":"status";
-      const value=(stageMap[status]||status.toLowerCase());
+      const resourceMap={"Leads & Enquiries":"leads","Bookings":"bookings","Suppliers":"suppliers","Properties & Rooms":"properties","Packages & Tours":"packages","Invoices":"invoices"};
+      const value=stageMap[status]||status.toLowerCase().replaceAll(" ","_");
       try {
-        await api.update(active==="Leads & Enquiries"?"leads":"bookings",row?row._uuid||row.id:id,{[field]:value},apiToken);
+        await api.update(resourceMap[active],row?row._uuid||row.id:id,{[field]:value},apiToken);
         await loadLiveRecords(apiToken);
       } catch(error) { setNotice("Status update failed: "+error.message); setTimeout(()=>setNotice(""),3500); }
       return;
