@@ -170,7 +170,7 @@ function App() {
 
   async function saveRecord(e) {
     e.preventDefault();
-    if (apiToken && ["Leads & Enquiries","Bookings","Customers"].includes(active)) {
+    if (apiToken && ["Leads & Enquiries","Bookings","Customers","Suppliers","Properties & Rooms","Packages & Tours","Invoices"].includes(active)) {
       try {
         const resourceMap={"Leads & Enquiries":"leads","Bookings":"bookings","Customers":"customers","Suppliers":"suppliers","Properties & Rooms":"properties","Packages & Tours":"packages","Invoices":"invoices"};
         const amount = Number(String(form.value||"0").replace(/[^0-9.]/g,""));
