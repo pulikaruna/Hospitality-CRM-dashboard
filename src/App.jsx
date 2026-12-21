@@ -126,7 +126,7 @@ function App() {
         api.list("leads",token), api.list("bookings",token), api.list("customers",token)
       ]);
       const money = (value,currency="INR") => new Intl.NumberFormat("en-IN",{style:"currency",currency,maximumFractionDigits:0}).format(Number(value||0));
-      const title = (value) => String(value||"").replaceAll("_"," ").replace(/\\b\\w/g,letter=>letter.toUpperCase());
+      const title = (value) => String(value||"").replaceAll("_"," ").replace(/^./,letter=>letter.toUpperCase());
       setRecords(previous => ({
         ...previous,
         "Leads & Enquiries": leadResult.data.map(row=>({id:row.id,_uuid:row.id,name:row.contact_name,contact:row.email||row.phone||"—",requirement:row.requirement,source:row.source||"—",owner:"Workspace team",status:title(row.stage),value:money(row.estimated_value)})),
