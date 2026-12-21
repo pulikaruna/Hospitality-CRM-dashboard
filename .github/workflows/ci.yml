@@ -26,3 +26,4 @@ jobs:
           node-version: 22
       - run: node --check server/src/server.js
       - run: node --check server/src/seed-owner.js
+      - run: node --check worker/src/worker.js
