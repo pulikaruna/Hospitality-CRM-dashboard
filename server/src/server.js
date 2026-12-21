@@ -120,8 +120,8 @@ const resources = {
     fields: ["booking_code", "service_name", "start_date", "end_date", "total_amount", "currency", "status"],
     required: ["booking_code", "service_name"],
     schema: z.object({ booking_code:z.string().min(2).max(50), service_name:z.string().min(1).max(200), start_date:z.string().date().optional().or(z.literal("")), end_date:z.string().date().optional().or(z.literal("")), total_amount:z.coerce.number().min(0).max(999999999).optional(), currency:z.string().length(3).optional(), status:z.enum(["pending","confirmed","cancelled","completed","payment_due"]).optional() })
-  }
-  ,suppliers: {
+  },
+  suppliers: {
     table: "suppliers", fields: ["name","email","phone","category","location","payment_terms","status"],
     schema: z.object({ name:z.string().min(1).max(160), email:z.string().email().max(254).optional().or(z.literal("")), phone:z.string().max(40).optional(), category:z.string().max(80).optional(), location:z.string().max(160).optional(), payment_terms:z.string().max(80).optional(), status:z.enum(["active","review","inactive"]).optional() })
   },
