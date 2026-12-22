@@ -121,7 +121,7 @@ async function handle(request,env) {
   if(request.method==="POST"&&!id) {
     const input=await bodyJson(request);
     if(!input||typeof input!=="object"||Array.isArray(input)) return json({error:"Invalid JSON record"},400);
-    for(const key of config.required) if(!validText(input[key],2000)||!input[key].trim()) return json({error:"Missing required field: "+key},400);
+    for(const key of config.required) if(input[key]===undefined||input[key]===null||input[key]===""||(typeof input[key]==="string"&&!input[key].trim())) return json({error:"Missing required field: "+key},400);
     const fields=config.fields.filter(key=>input[key]!==undefined&&input[key]!==null&&input[key]!=="");
     for(const key of fields) {
       const value=input[key];
