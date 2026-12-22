@@ -159,7 +159,25 @@ function seed(){
   return S;
 }
 function load(){try{const s=localStorage.getItem(KEY);if(s){return JSON.parse(s);}}catch(e){}return seed();}
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+let _dirty=false,_pushTimer=null;
+function save(){
+  try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+  _dirty=true;
+  clearTimeout(_pushTimer);
+  _pushTimer=setTimeout(pushRemote,800);
+}
+// Saves the workspace to the database (Cloudflare D1 via /api/state). Falls back silently to local storage.
+function pushRemote(){
+  fetch("/api/state",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(S)}).catch(()=>{});
+}
+// On load, replace local data with the database copy, unless the user has already changed something.
+function pullRemote(){
+  fetch("/api/state").then(r=>r.ok?r.json():null).then(d=>{
+    if(!d||!d.state||_dirty)return;
+    S=d.state;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
+    render();
+  }).catch(()=>{});
+}
 
 function post(desc,dr,cr,amt){S.ledger.unshift({date:TODAY,desc,dr,cr,amt});}
 function log(msg){S.audit.unshift({t:nowT(),u:S.user||"Demo user",msg});S.audit=S.audit.slice(0,60);}
@@ -849,6 +867,7 @@ ensureDefaults();
 if(!S.floorIncharge)S.floorIncharge={1:"",2:"",3:""};
 if(S.gstin===undefined){S.gstin="SAMPLE-GSTIN-0000";S.address="Sample address, Hyderabad";}
 render();
+pullRemote();
 </script>
 </body>
 </html>

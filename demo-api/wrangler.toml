@@ -1,0 +1,11 @@
+name = "hcrm-demo-api"
+main = "src/index.js"
+compatibility_date = "2026-12-21"
+# Same origin as the Pages site, so no CORS is needed.
+routes = [{ pattern = "demo.khushiseo.in/api/*", zone_name = "khushiseo.in" }]
+
+[[d1_databases]]
+binding = "DB"
+database_name = "hcrm-demo-db"
+database_id = "REPLACE_WITH_D1_DATABASE_ID"
+migrations_dir = "migrations"
