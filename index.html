@@ -194,11 +194,24 @@ function say(m,warn){S.ui.msg=m;S.ui.msgWarn=!!warn;}
 const ALL_MODS=Object.keys(TITLES);
 const FULL_ROLES=["Admin","Manager","Team Lead"];
 const ACCESS_ROLES=["Front Office","Housekeeping","Finance","Sales"];
+const DEMO_PW="demo123";
+const DEMO_USERS=[
+  {name:"General Manager",role:"Admin",staff:""},
+  {name:"Operations Manager",role:"Manager",staff:""},
+  {name:"Front Office Team Lead",role:"Team Lead",staff:""},
+  {name:"Front Desk (demo)",role:"Front Office",staff:"Ravi Kumar"},
+  {name:"Housekeeping Lead",role:"Housekeeping",staff:"Lakshmi P"},
+  {name:"Finance Controller",role:"Finance",staff:""},
+  {name:"Sales Executive",role:"Sales",staff:""}
+];
 function ensureDefaults(){
   if(!S.roles)S.roles=JSON.parse(JSON.stringify(DEFAULT_ROLES));
-  const link={"Housekeeping Lead":"Lakshmi P","Front Desk (demo)":"Ravi Kumar"};
-  S.users.forEach(u=>{if(u.staff===undefined)u.staff=link[u.name]||"";});
-  [["Operations Manager","Manager"],["Front Office Team Lead","Team Lead"]].forEach(([n,r])=>{if(!S.users.some(u=>u.name===n))S.users.push({name:n,role:r,status:"Active",staff:""});});
+  DEMO_USERS.forEach(d=>{
+    let u=S.users.find(x=>x.name===d.name);
+    if(!u){u={name:d.name,role:d.role,status:"Active",staff:d.staff};S.users.push(u);}
+    if(u.staff===undefined)u.staff=d.staff;
+  });
+  S.users.forEach(u=>{if(!u.pw)u.pw=DEMO_PW;if(u.staff===undefined)u.staff="";});
 }
 const DEFAULT_ROLES={"Front Office":["dash","guests","res","front","rooms","tape","groups","pos","service","misc"],"Housekeeping":["dash","hk","rooms","maint","service","inv"],"Finance":["dash","finance","reports","audit","misc","corp","agents"],"Sales":["dash","guests","res","groups","agents","corp","rates","loyal","reports"]};
 function canSee(m){
@@ -254,8 +267,9 @@ function dateForm(id){
 
 /* ---------- views ---------- */
 function vLogin(){
-  return `<div class="card login"><h3>Sign in</h3><p class="muted">Demo only. No password is needed.</p>
-  <div class="formrow" style="justify-content:center"><label style="text-align:left">Sign in as<select id="lu">${S.users.map(u=>`<option>${esc(u.name)}</option>`).join("")}</select></label><button class="btn" data-act="login">Sign in</button></div></div>`;
+  return `<div class="card login"><h3>Sign in</h3><p class="muted">Demo only. Choose a user and enter the demo password <b>demo123</b>.</p>
+  <div class="formrow" style="justify-content:center"><label style="text-align:left">User<select id="lu">${S.users.map(u=>`<option>${esc(u.name)}</option>`).join("")}</select></label><label style="text-align:left">Password<input id="lpw" type="password" value="demo123"></label><button class="btn" data-act="login">Sign in</button></div>
+  <table class="tbl" style="margin-top:12px"><thead><tr><th>User</th><th>Role</th><th>Linked staff</th></tr></thead><tbody>${S.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.role)}</td><td>${esc(u.staff||"-")}</td></tr>`).join("")}</tbody></table></div>`;
 }
 
 function vDash(){
@@ -670,7 +684,7 @@ const ACT={
     else if(diff<0)post(r.id+" date change","Room revenue","Guest receivable",-diff);
     log("Dates changed for "+r.id+" to "+ci+" to "+co);S.ui.dateRes=null;say("Dates updated for "+r.id+". Total now "+fmt(chargesOf(r))+".");
   },
-  login(){const u=S.users.find(x=>x.name===$("lu").value)||S.users[0];S.loggedIn=true;S.user=u.name;log("Signed in as "+u.name+" ("+u.role+")");say("Signed in as "+u.name+" ("+u.role+").");},
+  login(){const u=S.users.find(x=>x.name===$("lu").value)||S.users[0];if((u.pw||DEMO_PW)!==$("lpw").value){say("Wrong password. Demo password is demo123.",1);log("Failed sign-in: "+u.name);return;}S.loggedIn=true;S.user=u.name;log("Signed in as "+u.name+" ("+u.role+")");say("Signed in as "+u.name+" ("+u.role+").");},
   logout(){S.loggedIn=false;log("Signed out");say("");},
   reset(){S=seed();seedExtra();S.roles=JSON.parse(JSON.stringify(DEFAULT_ROLES));ensureDefaults();say("Demo data restored.");},
   foTab(d){S.ui.foTab=d.t;say("");},
@@ -781,7 +795,7 @@ const ACT={
     S.syncLog.unshift({t:nowT(),ch:"Booking.com",what:"Booking received and matched to room "+free.no+" ("+r.id+")",res:"OK"});
     log("OTA booking "+r.id+" received from Booking.com");say("OTA booking "+r.id+" created for room "+free.no+".");
   },
-  userAdd(){const n=$("un").value.trim();if(!n){say("Enter a name.",1);return;}S.users.push({name:n,role:$("ur").value,status:"Active",staff:$("us").value});log("User added: "+n);say("User added.");},
+  userAdd(){const n=$("un").value.trim();if(!n){say("Enter a name.",1);return;}S.users.push({name:n,role:$("ur").value,status:"Active",staff:$("us").value,pw:DEMO_PW});log("User added: "+n);say("User added.");},
   saveSettings(){
     S.hotel=$("sh").value||S.hotel;S.currency=$("sc").value;S.ckin=$("si").value;S.ckout=$("so").value;S.tax=+$("st").value||0;S.gstin=$("sg").value.trim();S.address=$("sa").value.trim();
     log("Property settings saved");say("Settings saved.");
