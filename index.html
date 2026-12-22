@@ -167,13 +167,40 @@ function save(){
   _pushTimer=setTimeout(pushRemote,800);
 }
 // Saves the workspace to the database (Cloudflare D1 via /api/state). Falls back silently to local storage.
+let _rev=null,_revs=[];
 function pushRemote(){
-  fetch("/api/state",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify(S)}).catch(()=>{});
+  fetch("/api/state",{method:"PUT",headers:{"content-type":"application/json"},body:JSON.stringify({base:_rev,state:S})}).then(r=>{
+    if(r.status===409){
+      S.ui.msg="Someone saved a newer version. Your changes are kept on this browser. Reload the page to see the latest version.";S.ui.msgWarn=true;render();return null;
+    }
+    return r.ok?r.json():null;
+  }).then(d=>{if(d&&d.rev){_rev=d.rev;loadRevs();}}).catch(()=>{});
 }
+// Loads the revision list for the History card (newest first).
+function loadRevs(){
+  fetch("/api/state/revisions").then(r=>r.ok?r.json():null).then(d=>{
+    if(d&&d.revisions){_revs=d.revisions;if(S.loggedIn&&S.ui.tab==="settings")render();}
+  }).catch(()=>{});
+}
+// "5 min ago", like GitHub's commit times, plus the exact local time.
+function ago(ts){
+  const t=new Date(String(ts).replace(" ","T")+"Z");const s=Math.max(0,Math.round((Date.now()-t)/1000));
+  let rel=s<60?s+" sec ago":s<3600?Math.round(s/60)+" min ago":s<86400?Math.round(s/3600)+" h ago":Math.round(s/86400)+" days ago";
+  return rel+" ("+t.toLocaleString("en-IN")+")";
+}
+function histCard(){
+  const rows=_revs.length?_revs.map(r=>`<tr><td>#${r.rev}</td><td>${esc(ago(r.saved_at))}</td><td>${Math.round(r.bytes/1024)} KB</td><td>${r.rev===_rev?"<b>Latest</b>":`<button class="btn sm" data-act="restoreRev" data-rev="${r.rev}">Restore as new version</button>`}</td></tr>`).join(""):"<tr><td colspan=4 class=muted>No saved versions yet. Changes appear here after the database is connected.</td></tr>";
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Version history</h3><button class="btn sm" data-act="refreshRevs">Refresh</button></div>
+  <p class="muted">Every change is kept. Nothing is overwritten. Restoring an old version adds a new version on top.</p>
+  <table><thead><tr><th>Version</th><th>Saved</th><th>Size</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
+function vSettings(){ return histCard()+vSettingsBase(); }
 // On load, replace local data with the database copy, unless the user has already changed something.
 function pullRemote(){
   fetch("/api/state").then(r=>r.ok?r.json():null).then(d=>{
-    if(!d||!d.state||_dirty)return;
+    if(!d||!d.state)return;
+    _rev=d.rev;loadRevs();
+    if(_dirty)return;
     S=d.state;try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}
     render();
   }).catch(()=>{});
@@ -243,7 +270,7 @@ function permMatrix(){
 }
 
 /* ---------- button-level access ---------- */
-const ACT_MODULE={postPOS:"pos",groupAdd:"groups",groupPick:"groups",nightAudit:"audit",woMove:"maint",woAdd:"maint",reqAdd:"service",stockIn:"inv",stockOut:"inv",toggleStaff:"staff",addStaff:"staff",miscSale:"misc",expAdd:"finance",fbAdd:"loyal",offer:"loyal",login:null,logout:null,reset:"settings",foTab:"front",toggleNew:"res",addGuest:"guests",viewGuest:"guests",closeGuest:"guests",saveGuest:"guests",saveRes:"res",openDates:"res",closeDates:"res",saveDates:"res",checkin:"front",checkout:"front",transfer:"front",addCharge:"front",addPay:"front",refund:"finance",settle:"agents",agentAdd:"agents",corpAdd:"corp",corpInv:"corp",hkMove:"hk",hkAdd:"hk",sync:"channels",toggleCh:"channels",simOTA:"channels",userAdd:"admin",saveSettings:"settings",copyCsv:"reports",addRoom:"rooms",nightAudit2:"audit"};
+const ACT_MODULE={postPOS:"pos",groupAdd:"groups",groupPick:"groups",nightAudit:"audit",woMove:"maint",woAdd:"maint",reqAdd:"service",stockIn:"inv",stockOut:"inv",toggleStaff:"staff",addStaff:"staff",miscSale:"misc",expAdd:"finance",fbAdd:"loyal",offer:"loyal",login:null,logout:null,restoreRev:"settings",refreshRevs:"settings",reset:"settings",foTab:"front",toggleNew:"res",addGuest:"guests",viewGuest:"guests",closeGuest:"guests",saveGuest:"guests",saveRes:"res",openDates:"res",closeDates:"res",saveDates:"res",checkin:"front",checkout:"front",transfer:"front",addCharge:"front",addPay:"front",refund:"finance",settle:"agents",agentAdd:"agents",corpAdd:"corp",corpInv:"corp",hkMove:"hk",hkAdd:"hk",sync:"channels",toggleCh:"channels",simOTA:"channels",userAdd:"admin",saveSettings:"settings",copyCsv:"reports",addRoom:"rooms",nightAudit2:"audit"};
 const CHG_MODULE={perm:"admin",userRole:"admin",rate:"rates",minstay:"rates",roomStatus:"rooms",incharge:"rooms",resStatus:"res",reqStatus:"service",pickFolio:"finance",switchProp:"settings",shift:"staff"};
 function myStaffName(){const u=S.users.find(x=>x.name===S.user);return u&&u.staff||"";}
 function visibleTasks(){const u=S.users.find(x=>x.name===S.user);if(!u||u.role!=="Housekeeping")return S.tasks;const me=myStaffName();return S.tasks.filter(t=>t.assignee===me);}
@@ -492,7 +519,7 @@ function vAdmin(){
   <div class="card"><h3>Session</h3><button class="btn ghost" data-act="logout">Sign out</button></div>`;
 }
 
-function vSettings(){
+function vSettingsBase(){
   return `${msgBanner()}<div class="grid k2"><div class="card"><h3>Property</h3><div class="grid" style="gap:10px">
     <label>Hotel name<input id="sh" value="${esc(S.hotel)}" style="width:100%"></label>
     <label>Currency<select id="sc" style="width:100%">${["INR","USD","EUR"].map(c=>`<option ${c===S.currency?"selected":""}>${c}</option>`).join("")}</select></label>
@@ -703,6 +730,13 @@ const ACT={
     log("Dates changed for "+r.id+" to "+ci+" to "+co);S.ui.dateRes=null;say("Dates updated for "+r.id+". Total now "+fmt(chargesOf(r))+".");
   },
   login(){const u=S.users.find(x=>x.name===$("lu").value)||S.users[0];if((u.pw||DEMO_PW)!==$("lpw").value){say("Wrong password. Demo password is demo123.",1);log("Failed sign-in: "+u.name);return;}S.loggedIn=true;S.user=u.name;log("Signed in as "+u.name+" ("+u.role+")");say("Signed in as "+u.name+" ("+u.role+").");},
+  refreshRevs(){loadRevs();},
+  restoreRev(d){
+    fetch("/api/state/revisions/"+d.rev).then(r=>r.ok?r.json():null).then(x=>{
+      if(!x||!x.state){say("Could not load that version.",1);render();return;}
+      S=x.state;S.ui.msg="Version #"+d.rev+" restored as a new version.";S.ui.msgWarn=false;save();render();
+    }).catch(()=>{say("Could not load that version.",1);});
+  },
   logout(){S.loggedIn=false;log("Signed out");say("");},
   reset(){S=seed();seedExtra();S.roles=JSON.parse(JSON.stringify(DEFAULT_ROLES));ensureDefaults();say("Demo data restored.");},
   foTab(d){S.ui.foTab=d.t;say("");},
