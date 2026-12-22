@@ -8,7 +8,14 @@ const resources = {
   suppliers: { fields:["name","email","phone","category","location","payment_terms","status"], required:["name"], statuses:["active","review","inactive"] },
   properties: { fields:["name","location","property_type","room_count","occupancy_pct","status"], required:["name"], statuses:["active","inactive","maintenance"] },
   packages: { fields:["name","details","package_type","availability_units","price","currency","status"], required:["name"], statuses:["active","draft","archived"] },
-  invoices: { fields:["invoice_number","bill_to","booking_ref","invoice_date","amount","currency","status"], required:["invoice_number","bill_to"], statuses:["due","paid","overdue","void"] }
+  invoices: { fields:["invoice_number","bill_to","booking_ref","invoice_date","amount","currency","status"], required:["invoice_number","bill_to"], statuses:["due","paid","overdue","void"] },
+  room_types: { fields:["property_id","name","code","capacity","base_rate","currency","status"], required:["property_id","name","code"], statuses:["active","inactive"] },
+  rooms: { fields:["property_id","room_type_id","room_number","floor","status","housekeeping_status"], required:["property_id","room_type_id","room_number"], statuses:["available","occupied","out_of_order","maintenance","clean","dirty","in_progress","inspected"] },
+  reservations: { fields:["reservation_code","property_id","room_id","room_type_id","guest_name","guest_email","guest_phone","source","check_in","check_out","adults","children","total_amount","currency","status","special_requests"], required:["reservation_code","property_id","guest_name","check_in","check_out"], statuses:["direct","walk_in","b2b_agent","booking_com","expedia","corporate","other","pending","confirmed","checked_in","checked_out","cancelled","no_show"] },
+  housekeeping_tasks: { fields:["property_id","room_id","task_type","priority","assigned_to","due_date","status","notes"], required:["property_id","room_id","task_type"], statuses:["low","normal","high","urgent","pending","in_progress","completed","inspected"] },
+  agents: { fields:["company_name","contact_name","email","phone","commission_pct","status"], required:["company_name"], statuses:["active","inactive","on_hold"] },
+  corporate_accounts: { fields:["company_name","contact_name","email","phone","credit_limit","payment_terms","status"], required:["company_name"], statuses:["active","inactive","on_hold"] },
+  payments: { fields:["reservation_id","amount","currency","method","reference","status","paid_at"], required:["amount","method"], statuses:["cash","card","bank_transfer","online","agent_credit","other","pending","completed","failed","refunded"] }
 };
 
 function json(data,status=200,headers={}) {
@@ -103,7 +110,7 @@ async function handle(request,env) {
     return user?json({user}):json({error:"User is no longer active"},401);
   }
 
-  const match=path.match(/^\/api\/(customers|leads|bookings|suppliers|properties|packages|invoices)(?:\/([0-9a-f-]+))?$/);
+  const match=path.match(/^\/api\/(customers|leads|bookings|suppliers|properties|packages|invoices|room_types|rooms|reservations|housekeeping_tasks|agents|corporate_accounts|payments)(?:\/([0-9a-f-]+))?$/);
   if(!match) return json({error:"Not found"},404);
   const [,resource,id]=match,config=resources[resource];
   if(request.method==="GET"&&!id) {
