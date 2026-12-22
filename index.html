@@ -270,7 +270,7 @@ function permMatrix(){
 }
 
 /* ---------- button-level access ---------- */
-const ACT_MODULE={postPOS:"pos",groupAdd:"groups",groupPick:"groups",nightAudit:"audit",woMove:"maint",woAdd:"maint",reqAdd:"service",stockIn:"inv",stockOut:"inv",toggleStaff:"staff",addStaff:"staff",miscSale:"misc",expAdd:"finance",fbAdd:"loyal",offer:"loyal",login:null,logout:null,restoreRev:"settings",refreshRevs:"settings",reset:"settings",foTab:"front",toggleNew:"res",addGuest:"guests",viewGuest:"guests",closeGuest:"guests",saveGuest:"guests",saveRes:"res",openDates:"res",closeDates:"res",saveDates:"res",checkin:"front",checkout:"front",transfer:"front",addCharge:"front",addPay:"front",refund:"finance",settle:"agents",agentAdd:"agents",corpAdd:"corp",corpInv:"corp",hkMove:"hk",hkAdd:"hk",sync:"channels",toggleCh:"channels",simOTA:"channels",userAdd:"admin",saveSettings:"settings",copyCsv:"reports",addRoom:"rooms",nightAudit2:"audit"};
+const ACT_MODULE={postPOS:"pos",groupAdd:"groups",groupPick:"groups",nightAudit:"audit",woMove:"maint",woAdd:"maint",reqAdd:"service",stockIn:"inv",stockOut:"inv",toggleStaff:"staff",addStaff:"staff",miscSale:"misc",expAdd:"finance",fbAdd:"loyal",offer:"loyal",login:null,logout:null,restoreRev:"settings",refreshRevs:"settings",exportCsv:null,exportReport:"reports",reset:"settings",foTab:"front",toggleNew:"res",addGuest:"guests",viewGuest:"guests",closeGuest:"guests",saveGuest:"guests",saveRes:"res",openDates:"res",closeDates:"res",saveDates:"res",checkin:"front",checkout:"front",transfer:"front",addCharge:"front",addPay:"front",refund:"finance",settle:"agents",agentAdd:"agents",corpAdd:"corp",corpInv:"corp",hkMove:"hk",hkAdd:"hk",sync:"channels",toggleCh:"channels",simOTA:"channels",userAdd:"admin",saveSettings:"settings",copyCsv:"reports",addRoom:"rooms",nightAudit2:"audit"};
 const CHG_MODULE={perm:"admin",userRole:"admin",rate:"rates",minstay:"rates",roomStatus:"rooms",incharge:"rooms",resStatus:"res",reqStatus:"service",pickFolio:"finance",switchProp:"settings",shift:"staff"};
 function myStaffName(){const u=S.users.find(x=>x.name===S.user);return u&&u.staff||"";}
 function visibleTasks(){const u=S.users.find(x=>x.name===S.user);if(!u||u.role!=="Housekeeping")return S.tasks;const me=myStaffName();return S.tasks.filter(t=>t.assignee===me);}
@@ -308,6 +308,62 @@ function dateForm(id){
   <label>Check-in<input id="dci" type="date" value="${r.ci}"></label><label>Check-out<input id="dco" type="date" value="${r.co}"></label>
   <button class="btn" data-act="saveDates">Save new dates</button><button class="btn ghost" data-act="closeDates">Cancel</button></div>
   <div class="muted" style="margin-top:8px">Only pending or confirmed bookings. Room and plan stay the same. The room charge and tax are recalculated, and the difference posts to the ledger.</div></div>`;
+}
+
+
+/* ---------- CSV export and reports ---------- */
+const csvCell=v=>{if(v===null||v===undefined)return "";if(typeof v==="object")v=JSON.stringify(v);const s=String(v);return /[",\n]/.test(s)?'"'+s.replace(/"/g,'""')+'"':s;};
+function toCsv(rows){
+  if(!rows.length)return "No data\n";
+  const cols=[...new Set(rows.flatMap(r=>Object.keys(r)))];
+  return [cols.join(",")].concat(rows.map(r=>cols.map(c=>csvCell(r[c])).join(","))).join("\n")+"\n";
+}
+function dlCsv(name,text){
+  const url=URL.createObjectURL(new Blob(["\ufeff"+text],{type:"text/csv;charset=utf-8"}));
+  const a=document.createElement("a");a.href=url;a.download=name;document.body.appendChild(a);a.click();a.remove();
+  setTimeout(()=>URL.revokeObjectURL(url),1000);
+}
+const dayAdd=(d,n)=>new Date(new Date(d).getTime()+n*864e5).toISOString().slice(0,10);
+// One row per day for the last 365 days (ending today). Used by both daily and monthly reports.
+function dailyRows(){
+  const total=S.rooms.length||1;
+  const live=S.reservations.filter(r=>r.status!=="Cancelled");
+  const out=[];
+  for(let i=-364;i<=0;i++){
+    const d=dayAdd(TODAY,i);
+    const inh=live.filter(r=>r.ci<=d&&r.co>d&&r.status!=="Checked out");
+    const rev=inh.reduce((a,r)=>a+roomRateOf(r)/r.nights,0);
+    const ledger=S.ledger.filter(l=>l.date===d).reduce((a,l)=>a+(Number(l.amt)||0),0);
+    out.push({date:d,arrivals:live.filter(r=>r.ci===d).length,departures:live.filter(r=>r.co===d).length,in_house:inh.length,occupancy_pct:Math.round(inh.length/total*100),room_revenue:Math.round(rev),ledger_total:Math.round(ledger)});
+  }
+  return out;
+}
+function monthlyRows(){
+  const by={};
+  dailyRows().forEach(r=>{
+    const m=r.date.slice(0,7);
+    const b=by[m]||(by[m]={month:m,arrivals:0,departures:0,room_nights:0,room_revenue:0,ledger_total:0,days:0,occ:0});
+    b.arrivals+=r.arrivals;b.departures+=r.departures;b.room_nights+=r.in_house;b.room_revenue+=r.room_revenue;b.ledger_total+=r.ledger_total;b.days++;b.occ+=r.occupancy_pct;
+  });
+  return Object.values(by).map(b=>({month:b.month,arrivals:b.arrivals,departures:b.departures,room_nights:b.room_nights,avg_occupancy_pct:Math.round(b.occ/b.days),room_revenue:b.room_revenue,ledger_total:b.ledger_total}));
+}
+// Section exports: each returns the rows for that section.
+const EXPORTS={
+  guests:{name:"guests",rows:()=>S.guests},
+  res:{name:"reservations",rows:()=>S.reservations.map(r=>({id:r.id,guest:r.guest,room:r.room,check_in:r.ci,check_out:r.co,plan:r.plan,source:r.source,status:r.status,billed:chargesOf(r),balance:balOf(r)}))},
+  rooms:{name:"rooms",rows:()=>S.rooms},
+  hk:{name:"housekeeping_tasks",rows:()=>S.tasks},
+  staff:{name:"staff",rows:()=>S.staff},
+  finance:{name:"ledger",rows:()=>S.ledger},
+  reports:{name:"reports",rows:null}
+};
+const MOD_OF=t=>t;
+function exportBar(){
+  const tab=S.ui.tab;
+  if(!S.loggedIn||!canSee(MOD_OF(tab)))return "";
+  if(tab==="reports")return `<div class="card row" style="justify-content:flex-end;gap:8px;flex-wrap:wrap"><button class="btn sm" data-act="exportReport" data-kind="daily">Download daily report (CSV)</button><button class="btn sm" data-act="exportReport" data-kind="monthly">Download monthly report (CSV)</button></div>`;
+  if(EXPORTS[tab])return `<div class="row" style="justify-content:flex-end;margin-bottom:8px"><button class="btn sm" data-act="exportCsv" data-kind="${tab}">Download CSV</button></div>`;
+  return "";
 }
 
 /* ---------- views ---------- */
@@ -609,7 +665,7 @@ function render(){
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.ui.tab));
   $("title").textContent=TITLES[S.ui.tab];
   $("sub").textContent=TODAY+" · "+S.hotel+(S.loggedIn?" · "+(S.user||"Demo user"):"");
-  $("view").innerHTML=S.loggedIn?VIEWS[S.ui.tab]():vLogin();
+  $("view").innerHTML=S.loggedIn?exportBar()+VIEWS[S.ui.tab]():vLogin();
 }
 
 /* ---------- actions ---------- */
@@ -731,6 +787,17 @@ const ACT={
   },
   login(){const u=S.users.find(x=>x.name===$("lu").value)||S.users[0];if((u.pw||DEMO_PW)!==$("lpw").value){say("Wrong password. Demo password is demo123.",1);log("Failed sign-in: "+u.name);return;}S.loggedIn=true;S.user=u.name;log("Signed in as "+u.name+" ("+u.role+")");say("Signed in as "+u.name+" ("+u.role+").");},
   refreshRevs(){loadRevs();},
+  exportCsv(d){
+    const ex=EXPORTS[d.kind];if(!ex||!ex.rows||!canSee(d.kind)){denied();return;}
+    dlCsv(ex.name+"_"+TODAY+".csv",toCsv(ex.rows()));
+    log("Downloaded "+ex.name+" CSV");
+  },
+  exportReport(d){
+    if(!canSee("reports")){denied();return;}
+    if(d.kind==="monthly"){dlCsv("monthly_report_"+TODAY+".csv",toCsv(monthlyRows()));}
+    else{dlCsv("daily_report_"+TODAY+".csv",toCsv(dailyRows()));}
+    log("Downloaded "+d.kind+" report");
+  },
   restoreRev(d){
     fetch("/api/state/revisions/"+d.rev).then(r=>r.ok?r.json():null).then(x=>{
       if(!x||!x.state){say("Could not load that version.",1);render();return;}
