@@ -9,6 +9,12 @@ const modules = {
     columns:[["reservation_code","Reservation"],["guest_name","Guest"],["property_id","Property"],["source","Source"],["check_in","Check-in"],["check_out","Check-out"],["total_amount","Amount"],["status","Status"]],
     status:["pending","confirmed","checked_in","checked_out","cancelled","no_show"]
   },
+  "Room Types": {
+    resource:"room_types", singular:"room type",
+    fields:[["property_id","Property ID"],["name","Room type name"],["code","Room type code"],["capacity","Guest capacity","number"],["base_rate","Base nightly rate","number"],["currency","Currency"]],
+    columns:[["name","Room type"],["code","Code"],["property_id","Property"],["capacity","Capacity"],["base_rate","Base rate"],["status","Status"]],
+    status:["active","inactive"]
+  },
   "Room Inventory": {
     resource:"rooms", singular:"room",
     fields:[["property_id","Property ID"],["room_type_id","Room type ID"],["room_number","Room number"],["floor","Floor"],["status","Room status","select","available,occupied,out_of_order,maintenance"],["housekeeping_status","Housekeeping status","select","clean,dirty,in_progress,inspected"]],
@@ -40,7 +46,7 @@ const modules = {
     status:["pending","completed","failed","refunded"]
   }
 };
-const icons = {Reservations:CalendarDays,"Room Inventory":BedDouble,Housekeeping:Brush,"Travel Agents":Users,"Corporate Accounts":Building2,Payments:CreditCard};
+const icons = {Reservations:CalendarDays,"Room Types":BedDouble,"Room Inventory":BedDouble,Housekeeping:Brush,"Travel Agents":Users,"Corporate Accounts":Building2,Payments:CreditCard};
 const samples = {
   Reservations:[
     {id:"DEMO-RS-1042",reservation_code:"RS-1042",property_id:"PROP-01",room_id:"304",guest_name:"Ananya Rao",source:"direct",check_in:"2026-12-23",check_out:"2026-12-26",total_amount:28500,currency:"INR",status:"confirmed"},
@@ -104,6 +110,7 @@ export default function HotelPMS({ apiToken }) {
     const data={...form};
     if(active==="Reservations"&&!data.reservation_code) data.reservation_code="RS-"+Date.now().toString().slice(-6);
     if(active==="Reservations") { data.adults=Number(data.adults||1);data.children=Number(data.children||0);data.total_amount=Number(data.total_amount||0);data.currency=data.currency||"INR";data.source=data.source||"direct";data.status="pending"; }
+    if(active==="Room Types") {data.capacity=Number(data.capacity||2);data.base_rate=Number(data.base_rate||0);data.currency=data.currency||"INR";data.status="active";}
     if(active==="Room Inventory") {data.status=data.status||"available";data.housekeeping_status=data.housekeeping_status||"clean";}
     if(active==="Housekeeping") {data.priority=data.priority||"normal";data.status="pending";}
     if(active==="Travel Agents"||active==="Corporate Accounts") {data.status="active";if(data.commission_pct!==undefined)data.commission_pct=Number(data.commission_pct||0);if(data.credit_limit!==undefined)data.credit_limit=Number(data.credit_limit||0);}
