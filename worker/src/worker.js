@@ -161,7 +161,7 @@ export default {
       headers.set("Access-Control-Allow-Headers","Content-Type,Authorization,X-Bootstrap-Secret");
       return new Response(response.body,{status:response.status,headers});
     } catch(error) {
-      console.error("Hospitality360 API error",error);
+      console.error("Hospitality360 API error", { name: error?.name || "UnknownError", message: error?.message || String(error), stack: error?.stack || "" });
       return json({error:"Unexpected server error"},500);
     }
   }
