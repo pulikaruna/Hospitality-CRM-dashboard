@@ -204,7 +204,7 @@ function vDash(){
   const bal=S.reservations.filter(r=>r.status!=="Cancelled").reduce((a,r)=>a+Math.max(0,balOf(r)),0);
   const arr=S.reservations.filter(r=>r.ci===TODAY&&(r.status==="Confirmed"||r.status==="Pending")).length;
   const open=S.tasks.filter(t=>t.status!=="Done").length;
-  const days=[["Dec 19",62],["Dec 20",70],["Dec 21",78],["Dec 22",Math.round(occ/total*100)],["Dec 23",84],["Dec 24",88],["Dec 25",80]];
+  const days=[0,1,2,3,4,5,6].map(i=>{const d=new Date(new Date(TODAY).getTime()+i*864e5).toISOString().slice(0,10);const n=S.reservations.filter(r=>r.status!=="Cancelled"&&r.status!=="Checked out"&&r.ci<=d&&r.co>d).length;return [d.slice(5),Math.round(Math.min(n,total)/total*100)];});
   return `${msgBanner()}
   <div class="grid k3">
     <div class="card stat"><div class="l">Occupancy today</div><div class="v">${Math.round(occ/total*100)}%</div><div class="d">${occ} of ${total} rooms</div></div>
@@ -215,7 +215,7 @@ function vDash(){
     <div class="card stat"><div class="l">Open housekeeping tasks</div><div class="v">${open}</div><div class="d">Across all teams</div></div>
   </div>
   <div class="grid k2">
-    <div class="card"><h3>Occupancy forecast (sample)</h3>
+    <div class="card"><h3>Occupancy, next 7 days (from bookings)</h3>
       <div class="chart">${days.map(([d,p])=>`<div><span style="height:${p}%"></span>${d}</div>`).join("")}</div></div>
     <div class="card"><h3>Room status</h3>
       <div class="legend"><span><i style="background:#0f766e"></i>Occupied</span><span><i style="background:#64748b"></i>Vacant</span><span><i style="background:#d97706"></i>Dirty</span><span><i style="background:#dc2626"></i>Out of order</span></div>
@@ -342,6 +342,8 @@ function vFinance(){
   const folio=r?`<div class="card"><div class="row" style="justify-content:space-between"><h3>Folio ${r.id} &middot; ${esc(r.guest)}</h3>
     <select data-chg="pickFolio">${S.reservations.map(x=>`<option value="${x.id}" ${x.id===id?"selected":""}>${x.id} &middot; ${esc(x.guest)}</option>`).join("")}</select></div>
     <div class="grid k2"><div><div class="muted">Charges</div><table>${r.charges.map(c=>`<tr><td>${esc(c.desc)}</td><td style="text-align:right">${fmt(c.amt)}</td></tr>`).join("")}</table>
+      <div class="muted" style="margin-top:8px">GST summary · ${esc(S.hotel)} · GSTIN ${esc(S.gstin)}</div>
+      <table><tr><td>Taxable value</td><td style="text-align:right">${fmt(r.charges.filter(c=>c.k!=="tax").reduce((a,c)=>a+c.amt,0))}</td></tr><tr><td>CGST (${S.tax/2}%)</td><td style="text-align:right">${fmt(r.charges.filter(c=>c.k==="tax").reduce((a,c)=>a+c.amt,0)/2)}</td></tr><tr><td>SGST (${S.tax/2}%)</td><td style="text-align:right">${fmt(r.charges.filter(c=>c.k==="tax").reduce((a,c)=>a+c.amt,0)/2)}</td></tr></table>
       <div class="formrow"><input id="cd-${r.id}" placeholder="Extra charge (e.g. laundry)"><input id="ca-${r.id}" type="number" placeholder="Amount" style="width:110px"><button class="btn sm" data-act="addCharge" data-id="${r.id}">Post charge</button></div></div>
     <div><div class="muted">Payments and refunds</div><table>${r.payments.map(p=>`<tr><td>Payment (${esc(p.method)})</td><td style="text-align:right">${fmt(p.amt)}</td></tr>`).join("")}${r.refunds.map(p=>`<tr><td>Refund</td><td style="text-align:right">-${fmt(p.amt)}</td></tr>`).join("")}</table>
       <div class="formrow"><select id="pm-${r.id}"><option>Card</option><option>UPI</option><option>Cash</option><option>Bank transfer</option></select><input id="pa-${r.id}" type="number" placeholder="Amount" style="width:110px"><button class="btn sm" data-act="addPay" data-id="${r.id}">Record payment</button></div>
@@ -361,7 +363,7 @@ function vFinance(){
 }
 
 function vChannels(){
-  return `${msgBanner()}<div class="grid k2">${S.channels.map(c=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(c.name)}</h3>${pill(c.status)}</div>
+  return `${msgBanner()}<div class="warnbox"><b>Simulated in this demo.</b> Channel sync and incoming OTA bookings are sample behaviour. Live Booking.com, Expedia and other connections are set up per client during onboarding.</div><div class="grid k2">${S.channels.map(c=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(c.name)}</h3>${pill(c.status)}</div>
     <div class="muted">Last sync: ${c.last}</div>
     <div class="row" style="margin-top:10px"><button class="btn sm" data-act="sync" data-name="${esc(c.name)}">Sync now</button><button class="btn sm ghost" data-act="toggleCh" data-name="${esc(c.name)}">${c.on?"Pause":"Resume"}</button></div></div>`).join("")}</div>
   <div class="card"><h3>Simulate an incoming OTA booking</h3><div class="muted">Creates a Booking.com booking for 26 to 28 Dec in the first vacant Ocean View room. If none is free, an overbooking alert is raised instead of a double booking.</div>
@@ -402,7 +404,9 @@ function vSettings(){
     <label>Currency<select id="sc" style="width:100%">${["INR","USD","EUR"].map(c=>`<option ${c===S.currency?"selected":""}>${c}</option>`).join("")}</select></label>
     <label>Check-in time<input id="si" value="${S.ckin}"></label>
     <label>Check-out time<input id="so" value="${S.ckout}"></label>
-    <label>Tax %<input id="st" type="number" value="${S.tax}"></label>
+    <label>Tax % (GST, split equally into CGST and SGST)<input id="st" type="number" value="${S.tax}"></label>
+    <label>GSTIN<input id="sg" value="${esc(S.gstin)}"></label>
+    <label>Hotel address<input id="sa" value="${esc(S.address)}"></label>
     <div class="row"><button class="btn" data-act="saveSettings">Save settings</button></div></div></div>
   <div class="card"><h3>Properties</h3><div class="muted">Switch the property you are working on. All data in this demo belongs to the first property.</div>
     <div class="formrow"><label>Active property<select data-chg="switchProp">${S.props.map((p,i)=>`<option value="${i}" ${i===S.prop?"selected":""}>${esc(p)}</option>`).join("")}</select></label></div>
@@ -493,6 +497,7 @@ function seedExtra(){
   S.feedback=[{id:"fb1",guest:"Daniel Smith",rating:5,comment:"Excellent check-in"},{id:"fb2",guest:"Sofia Rossi",rating:4,comment:"Lovely stay, breakfast could be faster"}];
   S.nightAudits=[];S.comms=[];
   if(!S.floorIncharge)S.floorIncharge={1:"",2:"",3:""};
+  if(S.gstin===undefined){S.gstin="SAMPLE-GSTIN-0000";S.address="Sample address, Hyderabad";}
   S.staff.push({id:"f4",name:"Meena R",dept:"Housekeeping",shift:"Evening 15-23",present:true});
 }
 const ACT={
@@ -678,7 +683,7 @@ const ACT={
   },
   userAdd(){const n=$("un").value.trim();if(!n){say("Enter a name.",1);return;}S.users.push({name:n,role:$("ur").value,status:"Active"});log("User added: "+n);say("User added.");},
   saveSettings(){
-    S.hotel=$("sh").value||S.hotel;S.currency=$("sc").value;S.ckin=$("si").value;S.ckout=$("so").value;S.tax=+$("st").value||0;
+    S.hotel=$("sh").value||S.hotel;S.currency=$("sc").value;S.ckin=$("si").value;S.ckout=$("so").value;S.tax=+$("st").value||0;S.gstin=$("sg").value.trim();S.address=$("sa").value.trim();
     log("Property settings saved");say("Settings saved.");
   },
   copyCsv(){
@@ -717,6 +722,7 @@ document.addEventListener("input",e=>{
 S=load();
 seedExtra();
 if(!S.floorIncharge)S.floorIncharge={1:"",2:"",3:""};
+if(S.gstin===undefined){S.gstin="SAMPLE-GSTIN-0000";S.address="Sample address, Hyderabad";}
 render();
 </script>
 </body>
