@@ -190,6 +190,20 @@ const roomOpts=(filter)=>S.rooms.filter(filter||(()=>true)).map(r=>`<option valu
 const msgBanner=()=>S.ui.msg?`<div class="${S.ui.msgWarn?"warnbox":"banner"}">${esc(S.ui.msg)}</div>`:"";
 function say(m,warn){S.ui.msg=m;S.ui.msgWarn=!!warn;}
 
+/* ---------- access control ---------- */
+const ALL_MODS=Object.keys(TITLES);
+const ACCESS_ROLES=["Front Office","Housekeeping","Finance","Sales"];
+const DEFAULT_ROLES={"Front Office":["dash","guests","res","front","rooms","tape","groups","pos","service","misc"],"Housekeeping":["dash","hk","rooms","maint","service","inv"],"Finance":["dash","finance","reports","audit","misc","corp","agents"],"Sales":["dash","guests","res","groups","agents","corp","rates","loyal","reports"]};
+function canSee(m){
+  if(!S.loggedIn)return false;
+  const u=S.users.find(x=>x.name===S.user);const role=u?u.role:"";
+  if(role==="Admin")return true;
+  return (S.roles[role]||[]).includes(m);
+}
+function permMatrix(){
+  return `<div class="card"><h3>Module access by role</h3><table><thead><tr><th>Module</th><th>Admin</th>${ACCESS_ROLES.map(r=>`<th>${r}</th>`).join("")}</tr></thead><tbody>${ALL_MODS.map(m=>`<tr><td>${esc(TITLES[m])}</td><td>Yes</td>${ACCESS_ROLES.map(r=>`<td><input type="checkbox" data-chg="perm" data-role="${r}" data-m="${m}" ${(S.roles[r]||[]).includes(m)?"checked":""}></td>`).join("")}</tr>`).join("")}</tbody></table><div class="muted" style="margin-top:8px">Changes apply immediately. Admin always has full access. Sign-in is demo only. Production uses each user's own login.</div></div>`;
+}
+
 /* ---------- helper panels ---------- */
 function guestDetail(){
   const g=S.guests.find(x=>x.id===S.ui.guestId);if(!g)return"";
@@ -209,7 +223,7 @@ function dateForm(id){
 /* ---------- views ---------- */
 function vLogin(){
   return `<div class="card login"><h3>Sign in</h3><p class="muted">Demo only. No password is needed.</p>
-  <button class="btn" data-act="login">Sign in as front desk (demo)</button></div>`;
+  <div class="formrow" style="justify-content:center"><label style="text-align:left">Sign in as<select id="lu">${S.users.map(u=>`<option>${esc(u.name)}</option>`).join("")}</select></label><button class="btn" data-act="login">Sign in</button></div></div>`;
 }
 
 function vDash(){
@@ -405,10 +419,9 @@ function vReports(){
 
 function vAdmin(){
   return `${msgBanner()}<div class="card"><h3>Users</h3><table><thead><tr><th>Name</th><th>Role</th><th>Status</th></tr></thead><tbody>
-  ${S.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.role)}</td><td>${pill(u.status)}</td></tr>`).join("")}</tbody></table>
+  ${S.users.map((u,i)=>`<tr><td>${esc(u.name)}</td><td><select data-chg="userRole" data-i="${i}">${["Admin",...ACCESS_ROLES].map(x=>`<option ${x===u.role?"selected":""}>${x}</option>`).join("")}</select></td><td>${pill(u.status)}</td></tr>`).join("")}</tbody></table>
   <div class="formrow"><label>Name<input id="un"></label><label>Role<select id="ur"><option>Front Office</option><option>Housekeeping</option><option>Finance</option><option>Sales</option><option>Admin</option></select></label><button class="btn" data-act="userAdd">Add user</button></div></div>
-  <div class="card"><h3>Role permissions</h3><table><thead><tr><th>Module</th><th>Admin</th><th>Front Office</th><th>Housekeeping</th><th>Finance</th></tr></thead><tbody>
-  ${[["Reservations","Yes","Yes","No","View"],["Front office","Yes","Yes","No","No"],["Housekeeping","Yes","View","Yes","No"],["Finance","Yes","Payments only","No","Yes"],["Rates","Yes","View","No","No"],["Audit log","Yes","No","No","Yes"]].map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+  ${permMatrix()}
   <div class="card"><h3>Audit log</h3><table><thead><tr><th>Time</th><th>User</th><th>Action</th></tr></thead><tbody>
   ${S.audit.slice(0,25).map(a=>`<tr><td>${a.t}</td><td>${esc(a.u)}</td><td>${esc(a.msg)}</td></tr>`).join("")}</tbody></table></div>
   <div class="card"><h3>Session</h3><button class="btn ghost" data-act="logout">Sign out</button></div>`;
@@ -499,6 +512,8 @@ function vLoyal(){
 const VIEWS={dash:vDash,guests:vGuests,res:vRes,front:vFront,rooms:vRooms,rates:vRates,hk:vHk,agents:vAgents,corp:vCorp,finance:vFinance,channels:vChannels,reports:vReports,admin:vAdmin,settings:vSettings,tape:vTape,groups:vGroups,pos:vPOS,maint:vMaint,service:vService,inv:vInv,staff:vStaff,misc:vMisc,loyal:vLoyal,audit:vAudit};
 
 function render(){
+  if(S.loggedIn&&!canSee(S.ui.tab)){const first=Object.keys(TITLES).find(canSee);if(first)S.ui.tab=first;}
+  document.querySelectorAll("#nav button").forEach(b=>b.style.display=canSee(b.dataset.nav)?"":"none");
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.ui.tab));
   $("title").textContent=TITLES[S.ui.tab];
   $("sub").textContent=TODAY+" · "+S.hotel+(S.loggedIn?" · "+(S.user||"Demo user"):"");
@@ -622,9 +637,9 @@ const ACT={
     else if(diff<0)post(r.id+" date change","Room revenue","Guest receivable",-diff);
     log("Dates changed for "+r.id+" to "+ci+" to "+co);S.ui.dateRes=null;say("Dates updated for "+r.id+". Total now "+fmt(chargesOf(r))+".");
   },
-  login(){S.loggedIn=true;S.user="Front Desk (demo)";log("Signed in");say("Signed in as front desk (demo).");},
+  login(){const u=S.users.find(x=>x.name===$("lu").value)||S.users[0];S.loggedIn=true;S.user=u.name;log("Signed in as "+u.name+" ("+u.role+")");say("Signed in as "+u.name+" ("+u.role+").");},
   logout(){S.loggedIn=false;log("Signed out");say("");},
-  reset(){S=seed();seedExtra();say("Demo data restored.");},
+  reset(){S=seed();seedExtra();S.roles=JSON.parse(JSON.stringify(DEFAULT_ROLES));say("Demo data restored.");},
   foTab(d){S.ui.foTab=d.t;say("");},
   toggleNew(){S.ui.newRes=!S.ui.newRes;say("");},
   addGuest(){
@@ -745,6 +760,8 @@ const ACT={
   }
 };
 const CHG={
+  perm(el){const arr=S.roles[el.dataset.role]||[];const m=el.dataset.m;const i=arr.indexOf(m);if(el.checked&&i<0)arr.push(m);if(!el.checked&&i>=0)arr.splice(i,1);S.roles[el.dataset.role]=arr;log("Access "+(el.checked?"granted":"removed")+": "+TITLES[m]+" for "+el.dataset.role);say("Access updated.");},
+  userRole(el){const u=S.users[+el.dataset.i];u.role=el.value;log("Role for "+u.name+" set to "+el.value);say(u.name+" is now "+el.value+".");},
   incharge(el){S.floorIncharge[el.dataset.f]=el.value;log("Floor "+el.dataset.f+" in-charge set to "+(el.value||"none"));say("In-charge saved.");},
   reqStatus(el){const q=S.requests.find(x=>x.id===el.dataset.id);q.status=el.value;log("Request for room "+q.room+" set to "+el.value);say("Request updated.");},
   resStatus(el){const r=resOf(el.dataset.id);r.status=el.value;log(r.id+" status set to "+el.value);say(r.id+" is now "+el.value+".");},
@@ -773,6 +790,7 @@ document.addEventListener("input",e=>{
 
 S=load();
 seedExtra();
+if(!S.roles)S.roles=JSON.parse(JSON.stringify(DEFAULT_ROLES));
 if(!S.floorIncharge)S.floorIncharge={1:"",2:"",3:""};
 if(S.gstin===undefined){S.gstin="SAMPLE-GSTIN-0000";S.address="Sample address, Hyderabad";}
 render();
