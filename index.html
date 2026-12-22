@@ -204,6 +204,29 @@ function permMatrix(){
   return `<div class="card"><h3>Module access by role</h3><table><thead><tr><th>Module</th><th>Admin</th>${ACCESS_ROLES.map(r=>`<th>${r}</th>`).join("")}</tr></thead><tbody>${ALL_MODS.map(m=>`<tr><td>${esc(TITLES[m])}</td><td>Yes</td>${ACCESS_ROLES.map(r=>`<td><input type="checkbox" data-chg="perm" data-role="${r}" data-m="${m}" ${(S.roles[r]||[]).includes(m)?"checked":""}></td>`).join("")}</tr>`).join("")}</tbody></table><div class="muted" style="margin-top:8px">Changes apply immediately. Admin always has full access. Sign-in is demo only. Production uses each user's own login.</div></div>`;
 }
 
+/* ---------- button-level access ---------- */
+const ACT_MODULE={postPOS:"pos",groupAdd:"groups",groupPick:"groups",nightAudit:"audit",woMove:"maint",woAdd:"maint",reqAdd:"service",stockIn:"inv",stockOut:"inv",toggleStaff:"staff",addStaff:"staff",miscSale:"misc",expAdd:"finance",fbAdd:"loyal",offer:"loyal",login:null,logout:null,reset:"settings",foTab:"front",toggleNew:"res",addGuest:"guests",viewGuest:"guests",closeGuest:"guests",saveGuest:"guests",saveRes:"res",openDates:"res",closeDates:"res",saveDates:"res",checkin:"front",checkout:"front",transfer:"front",addCharge:"front",addPay:"front",refund:"finance",settle:"agents",agentAdd:"agents",corpAdd:"corp",corpInv:"corp",hkMove:"hk",hkAdd:"hk",sync:"channels",toggleCh:"channels",simOTA:"channels",userAdd:"admin",saveSettings:"settings",copyCsv:"reports",addRoom:"rooms",nightAudit2:"audit"};
+const CHG_MODULE={perm:"admin",userRole:"admin",rate:"rates",minstay:"rates",roomStatus:"rooms",incharge:"rooms",resStatus:"res",reqStatus:"service",pickFolio:"finance",switchProp:"settings",shift:"staff"};
+function denied(){say("Your role does not have access to this action.",1);}
+
+/* ---------- helper panels ---------- */
+function opsReport(){
+  const total=S.rooms.length;
+  const live=S.reservations.filter(r=>r.status!=="Cancelled");
+  const rows=[0,1,2,3,4,5,6].map(i=>{
+    const d=new Date(new Date(TODAY).getTime()+i*864e5).toISOString().slice(0,10);
+    const inh=live.filter(r=>r.ci<=d&&r.co>d&&r.status!=="Checked out");
+    const rev=inh.reduce((a,r)=>a+roomRateOf(r)/r.nights,0);
+    const arr=live.filter(r=>r.ci===d).length, dep=live.filter(r=>r.co===d).length;
+    return `<tr><td>${d.slice(5)}</td><td>${arr}</td><td>${dep}</td><td>${inh.length}</td><td>${Math.round(inh.length/total*100)}%</td><td>${fmt(inh.length?rev/inh.length:0)}</td><td>${fmt(total?rev/total:0)}</td></tr>`;
+  }).join("");
+  const names=(d,k)=>live.filter(r=>r[k]===d).map(r=>`${esc(r.guest)} (${r.room})`).join(", ")||"None";
+  const tmr=new Date(new Date(TODAY).getTime()+864e5).toISOString().slice(0,10);
+  return `<div class="card"><h3>Arrivals, departures and occupancy (next 7 days)</h3>
+  <table><thead><tr><th>Date</th><th>Arrivals</th><th>Departures</th><th>In-house</th><th>Occupancy</th><th>ADR</th><th>RevPAR</th></tr></thead><tbody>${rows}</tbody></table>
+  <div class="muted" style="margin-top:8px">Today arrivals: ${names(TODAY,"ci")}<br>Today departures: ${names(TODAY,"co")}<br>Tomorrow arrivals: ${names(tmr,"ci")}</div></div>`;
+}
+
 /* ---------- helper panels ---------- */
 function guestDetail(){
   const g=S.guests.find(x=>x.id===S.ui.guestId);if(!g)return"";
@@ -409,7 +432,7 @@ function vReports(){
   const max=Math.max(1,...Object.values(bySrc));
   const tiers={};S.guests.forEach(g=>tiers[g.tier]=(tiers[g.tier]||0)+1);
   const csv=["ID,Guest,Room,Check-in,Check-out,Plan,Source,Billed,Balance,Status"].concat(S.reservations.map(r=>[r.id,r.guest,r.room,r.ci,r.co,r.plan,r.source,chargesOf(r),balOf(r),r.status].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","))).join("\n");
-  return `${msgBanner()}<div class="grid k2">
+  return `${msgBanner()}${opsReport()}<div class="grid k2">
   <div class="card"><h3>Billed by booking source</h3>${Object.entries(bySrc).map(([k,v])=>`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${esc(k)}</span><b>${fmt(v)}</b></div><div class="bar"><span style="width:${v/max*100}%"></span></div></div>`).join("")}</div>
   <div class="card"><h3>Guest tiers</h3>${Object.entries(tiers).map(([k,v])=>`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${pill(k)}</span><b>${v} guests</b></div><div class="bar"><span style="width:${v/S.guests.length*100}%"></span></div></div>`).join("")}</div>
   </div>
@@ -486,7 +509,7 @@ function vInv(){
 }
 
 function vStaff(){
-  return `${msgBanner()}<div class="card"><h3>Staff roster and attendance</h3><table><thead><tr><th>Name</th><th>Department</th><th>Shift</th><th>Phone</th><th>Clock in</th><th>Clock out</th><th>Attendance</th><th></th></tr></thead><tbody>${S.staff.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.dept)}</td><td>${esc(s.shift)}</td><td>${esc(s.phone||"-")}</td><td>${s.clockIn||"-"}</td><td>${s.clockOut||"-"}</td><td>${pill(s.present?"Present":"Absent")}</td><td><button class="btn sm ghost" data-act="toggleStaff" data-id="${s.id}">${s.present?"Clock out":"Clock in"}</button></td></tr>`).join("")}</tbody></table></div>
+  return `${msgBanner()}<div class="card"><h3>Staff roster and attendance</h3><table><thead><tr><th>Name</th><th>Department</th><th>Shift</th><th>Phone</th><th>Clock in</th><th>Clock out</th><th>Attendance</th><th></th></tr></thead><tbody>${S.staff.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.dept)}</td><td><select data-chg="shift" data-id="${s.id}">${["Morning 06-14","Morning 07-15","Evening 14-22","Evening 15-23","Night 22-06",s.shift].filter((v,i,a)=>a.indexOf(v)===i).map(v=>`<option ${v===s.shift?"selected":""}>${esc(v)}</option>`).join("")}</select></td><td>${esc(s.phone||"-")}</td><td>${s.clockIn||"-"}</td><td>${s.clockOut||"-"}</td><td>${pill(s.present?"Present":"Absent")}</td><td><button class="btn sm ghost" data-act="toggleStaff" data-id="${s.id}">${s.present?"Clock out":"Clock in"}</button></td></tr>`).join("")}</tbody></table></div>
   <div class="card"><h3>Add staff member</h3><div class="formrow">
     <label>Name<input id="sn"></label>
     <label>Department<select id="sd"><option>Front Office</option><option>Housekeeping</option><option>F&amp;B</option><option>Engineering</option><option>Management</option></select></label>
@@ -512,7 +535,7 @@ function vLoyal(){
 const VIEWS={dash:vDash,guests:vGuests,res:vRes,front:vFront,rooms:vRooms,rates:vRates,hk:vHk,agents:vAgents,corp:vCorp,finance:vFinance,channels:vChannels,reports:vReports,admin:vAdmin,settings:vSettings,tape:vTape,groups:vGroups,pos:vPOS,maint:vMaint,service:vService,inv:vInv,staff:vStaff,misc:vMisc,loyal:vLoyal,audit:vAudit};
 
 function render(){
-  if(S.loggedIn&&!canSee(S.ui.tab)){const first=Object.keys(TITLES).find(canSee);if(first)S.ui.tab=first;}
+  if(S.loggedIn&&!canSee(S.ui.tab)){const first=canSee("dash")?"dash":Object.keys(TITLES).find(canSee);if(first)S.ui.tab=first;}
   document.querySelectorAll("#nav button").forEach(b=>b.style.display=canSee(b.dataset.nav)?"":"none");
   document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.ui.tab));
   $("title").textContent=TITLES[S.ui.tab];
@@ -760,6 +783,7 @@ const ACT={
   }
 };
 const CHG={
+  shift(el){const s=S.staff.find(x=>x.id===el.dataset.id);if(s){s.shift=el.value;log("Shift for "+s.name+" set to "+el.value);say("Shift updated.");}},
   perm(el){const arr=S.roles[el.dataset.role]||[];const m=el.dataset.m;const i=arr.indexOf(m);if(el.checked&&i<0)arr.push(m);if(!el.checked&&i>=0)arr.splice(i,1);S.roles[el.dataset.role]=arr;log("Access "+(el.checked?"granted":"removed")+": "+TITLES[m]+" for "+el.dataset.role);say("Access updated.");},
   userRole(el){const u=S.users[+el.dataset.i];u.role=el.value;log("Role for "+u.name+" set to "+el.value);say(u.name+" is now "+el.value+".");},
   incharge(el){S.floorIncharge[el.dataset.f]=el.value;log("Floor "+el.dataset.f+" in-charge set to "+(el.value||"none"));say("In-charge saved.");},
@@ -778,11 +802,18 @@ document.addEventListener("click",e=>{
   const el=e.target.closest("[data-act]");
   if(!el)return;
   const fn=ACT[el.dataset.act];
-  if(fn){fn(el.dataset);save();render();}
+  if(!fn)return;
+  const need=ACT_MODULE[el.dataset.act];
+  if(need&&!canSee(need)){denied();save();render();return;}
+  fn(el.dataset);save();render();
 });
 document.addEventListener("change",e=>{
   const el=e.target;
-  if(el.dataset&&el.dataset.chg&&CHG[el.dataset.chg]){CHG[el.dataset.chg](el);save();render();}
+  if(el.dataset&&el.dataset.chg&&CHG[el.dataset.chg]){
+    const need=CHG_MODULE[el.dataset.chg];
+    if(need&&!canSee(need)){denied();render();return;}
+    CHG[el.dataset.chg](el);save();render();
+  }
 });
 document.addEventListener("input",e=>{
   if(e.target.id==="gq"){const q=e.target.value.toLowerCase();document.querySelectorAll("[data-row]").forEach(r=>r.style.display=r.dataset.row.includes(q)?"":"none");}
