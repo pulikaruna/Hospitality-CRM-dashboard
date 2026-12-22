@@ -190,6 +190,22 @@ const roomOpts=(filter)=>S.rooms.filter(filter||(()=>true)).map(r=>`<option valu
 const msgBanner=()=>S.ui.msg?`<div class="${S.ui.msgWarn?"warnbox":"banner"}">${esc(S.ui.msg)}</div>`:"";
 function say(m,warn){S.ui.msg=m;S.ui.msgWarn=!!warn;}
 
+/* ---------- helper panels ---------- */
+function guestDetail(){
+  const g=S.guests.find(x=>x.id===S.ui.guestId);if(!g)return"";
+  const rs=S.reservations.filter(r=>r.gid===g.id);
+  return `<div class="card"><div class="row" style="justify-content:space-between"><h3>Guest profile · ${esc(g.name)}</h3><button class="btn sm ghost" data-act="closeGuest">Close</button></div>
+  <div class="formrow"><label>Email<input id="gde" value="${esc(g.email)}"></label><label>Phone<input id="gph" value="${esc(g.phone)}"></label><label>Country<input id="gco" value="${esc(g.country)}"></label><label>Tier<select id="gtr">${["Silver","Gold","Platinum"].map(t=>`<option ${t===g.tier?"selected":""}>${t}</option>`).join("")}</select></label><label>Preferences and notes<input id="gno" value="${esc(g.notes)}" style="min-width:260px"></label><button class="btn" data-act="saveGuest" data-id="${g.id}">Save profile</button></div>
+  <table style="margin-top:10px"><thead><tr><th>Booking</th><th>Room</th><th>Stay</th><th>Status</th><th>Billed</th><th>Balance</th></tr></thead><tbody>${rs.map(r=>`<tr><td>${r.id}</td><td>${r.room}</td><td>${r.ci} to ${r.co}</td><td>${pill(r.status)}</td><td>${fmt(chargesOf(r))}</td><td>${fmt(balOf(r))}</td></tr>`).join("")||'<tr><td colspan=6 class="muted">No stays yet</td></tr>'}</tbody></table></div>`;
+}
+function dateForm(id){
+  const r=resOf(id);if(!r)return"";
+  return `<div class="card"><h3>Change dates · ${r.id} · ${esc(r.guest)}</h3><div class="formrow">
+  <label>Check-in<input id="dci" type="date" value="${r.ci}"></label><label>Check-out<input id="dco" type="date" value="${r.co}"></label>
+  <button class="btn" data-act="saveDates">Save new dates</button><button class="btn ghost" data-act="closeDates">Cancel</button></div>
+  <div class="muted" style="margin-top:8px">Only pending or confirmed bookings. Room and plan stay the same. The room charge and tax are recalculated, and the difference posts to the ledger.</div></div>`;
+}
+
 /* ---------- views ---------- */
 function vLogin(){
   return `<div class="card login"><h3>Sign in</h3><p class="muted">Demo only. No password is needed.</p>
@@ -225,10 +241,10 @@ function vDash(){
 }
 
 function vGuests(){
-  return `${msgBanner()}<div class="card">
+  return `${msgBanner()}${guestDetail()}<div class="card">
     <div class="row" style="justify-content:space-between"><input id="gq" type="search" placeholder="Search guests by name, email or country" style="min-width:260px"><span class="muted">${S.guests.length} profiles</span></div>
-    <table style="margin-top:10px"><thead><tr><th>Guest</th><th>Contact</th><th>Country</th><th>Tier</th><th>Stays</th><th>Lifetime billed</th><th>Notes</th></tr></thead><tbody>
-    ${S.guests.map(g=>{const rs=S.reservations.filter(r=>r.gid===g.id);const sp=rs.reduce((a,r)=>a+chargesOf(r),0);return `<tr data-row="${esc((g.name+" "+g.email+" "+g.country).toLowerCase())}"><td><b>${esc(g.name)}</b></td><td>${esc(g.email)}<div class="muted">${esc(g.phone)}</div></td><td>${esc(g.country)}</td><td>${pill(g.tier)}</td><td>${rs.length}</td><td>${fmt(sp)}</td><td class="muted">${esc(g.notes)}</td></tr>`;}).join("")}
+    <table style="margin-top:10px"><thead><tr><th>Guest</th><th>Contact</th><th>Country</th><th>Tier</th><th>Stays</th><th>Lifetime billed</th><th>Notes</th><th></th></tr></thead><tbody>
+    ${S.guests.map(g=>{const rs=S.reservations.filter(r=>r.gid===g.id);const sp=rs.reduce((a,r)=>a+chargesOf(r),0);return `<tr data-row="${esc((g.name+" "+g.email+" "+g.country).toLowerCase())}"><td><b>${esc(g.name)}</b></td><td>${esc(g.email)}<div class="muted">${esc(g.phone)}</div></td><td>${esc(g.country)}</td><td>${pill(g.tier)}</td><td>${rs.length}</td><td>${fmt(sp)}</td><td class="muted">${esc(g.notes)}</td><td><button class="btn sm ghost" data-act="viewGuest" data-id="${g.id}">View profile</button></td></tr>`;}).join("")}
     </tbody></table></div>
     <div class="card"><h3>Add guest profile</h3>
       <div class="formrow">
@@ -252,12 +268,12 @@ function vRes(){
       <button class="btn" data-act="saveRes">Create reservation</button>
       <button class="btn ghost" data-act="toggleNew">Cancel</button></div>
     <div class="muted" style="margin-top:8px">Availability is checked for overlapping stays, and the minimum stay for the room type is enforced. Price comes from the rate plan.</div></div>`:"";
-  return `${msgBanner()}${form}<div class="card">
+  return `${msgBanner()}${S.ui.dateRes?dateForm(S.ui.dateRes):""}${form}<div class="card">
     <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="muted">${S.reservations.length} bookings</span>
       ${S.ui.newRes?"":`<button class="btn" data-act="toggleNew">+ New reservation</button>`}</div>
     <table><thead><tr><th>ID</th><th>Guest</th><th>Room</th><th>Stay</th><th>Plan</th><th>Source</th><th>Billed</th><th>Balance</th><th>Status</th><th>Set status</th></tr></thead><tbody>
     ${S.reservations.map(r=>`<tr><td>${r.id}</td><td><b>${esc(r.guest)}</b></td><td>${r.room}</td><td>${r.ci} to ${r.co}<div class="muted">${r.nights} night(s)</div></td><td>${esc(r.plan)}</td><td>${esc(r.source)}</td><td>${fmt(chargesOf(r))}</td><td>${fmt(balOf(r))}</td><td>${pill(r.status)}</td>
-    <td>${["Checked in","Checked out"].includes(r.status)?'<span class="muted">Front office</span>':`<select data-chg="resStatus" data-id="${r.id}">${statusOpts(r.status,["Pending","Confirmed","Cancelled"])}</select>`}</td></tr>`).join("")}
+    <td>${["Checked in","Checked out"].includes(r.status)?'<span class="muted">Front office</span>':`<select data-chg="resStatus" data-id="${r.id}">${statusOpts(r.status,["Pending","Confirmed","Cancelled"])}</select>`} ${["Pending","Confirmed"].includes(r.status)?`<button class="btn sm ghost" data-act="openDates" data-id="${r.id}">Change dates</button>`:""}</td></tr>`).join("")}
     </tbody></table></div>`;
 }
 
@@ -581,6 +597,30 @@ const ACT={
   offer(d){
     const n=S.guests.filter(g=>g.tier===d.tier).length;
     S.comms.unshift({t:nowT(),msg:d.tier+" offer logged for "+n+" guest(s)"});log(d.tier+" offer sent to "+n+" guests");say(d.tier+" offer logged for "+n+" guests.");
+  },
+  viewGuest(d){S.ui.guestId=d.id;say("");},
+  closeGuest(){S.ui.guestId=null;},
+  saveGuest(d){const g=S.guests.find(x=>x.id===d.id);if(!g)return;g.email=$("gde").value.trim();g.phone=$("gph").value.trim();g.country=$("gco").value.trim()||"-";g.tier=$("gtr").value;g.notes=$("gno").value.trim();log("Guest profile updated: "+g.name);say("Guest profile saved.");},
+  openDates(d){S.ui.dateRes=d.id;say("");},
+  closeDates(){S.ui.dateRes=null;},
+  saveDates(){
+    const r=resOf(S.ui.dateRes);if(!r)return;
+    if(!["Pending","Confirmed"].includes(r.status)){say("Only pending or confirmed bookings can change dates here.",1);return;}
+    const ci=$("dci").value,co=$("dco").value;
+    if(!ci||!co||co<=ci){say("Check-out must be after check-in.",1);return;}
+    const n=nights(ci,co);const min=S.restr[r.type]||1;
+    if(n<min){say(r.type+" needs a minimum stay of "+min+" night(s).",1);return;}
+    const clash=S.reservations.find(x=>x.id!==r.id&&x.room===r.room&&x.status!=="Cancelled"&&x.status!=="Checked out"&&ci<x.co&&co>x.ci);
+    if(clash){say("Room "+r.room+" is already booked "+clash.ci+" to "+clash.co+" ("+clash.id+").",1);return;}
+    const oldTotal=chargesOf(r);
+    const roomLine=r.charges.find(c=>c.k==="room");const taxLine=r.charges.find(c=>c.k==="tax");
+    const rate=S.rates[r.type][r.plan];const newRoom=rate*n;
+    roomLine.amt=newRoom;roomLine.desc=n+" night(s) room charge";taxLine.amt=Math.round(newRoom*S.tax/100);
+    r.ci=ci;r.co=co;r.nights=n;
+    const diff=chargesOf(r)-oldTotal;
+    if(diff>0)post(r.id+" date change","Guest receivable","Room revenue",diff);
+    else if(diff<0)post(r.id+" date change","Room revenue","Guest receivable",-diff);
+    log("Dates changed for "+r.id+" to "+ci+" to "+co);S.ui.dateRes=null;say("Dates updated for "+r.id+". Total now "+fmt(chargesOf(r))+".");
   },
   login(){S.loggedIn=true;S.user="Front Desk (demo)";log("Signed in");say("Signed in as front desk (demo).");},
   logout(){S.loggedIn=false;log("Signed out");say("");},
