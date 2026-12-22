@@ -5,8 +5,11 @@ A multi-tenant hospitality CRM foundation for hotels, DMCs, tour operators and t
 ## Current status
 
 - React + Vite responsive dashboard.
-- Interactive demo registers for leads, bookings, customers, suppliers, properties, packages and invoices.
+- Interactive CRM registers for leads, bookings, customers, suppliers, properties, packages and invoices.
+- Hotel PMS workspace for reservations, room inventory, housekeeping, travel agents, corporate accounts and payments.
+- Reservation sources include direct, walk-in, B2B agent, Booking.com, Expedia and corporate bookings.
 - Demo records are stored in the current browser's local storage; they are not shared across users.
+- Live hotel PMS records use tenant-scoped Cloudflare D1 API resources after migration `0002_hotel_pms.sql` is applied.
 - Express API foundation with JWT authentication, tenant-scoped reads/writes and PostgreSQL schema.
 - Owner bootstrap script for creating the first workspace owner.
 
