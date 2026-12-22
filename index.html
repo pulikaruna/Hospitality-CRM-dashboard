@@ -183,7 +183,8 @@ const roomOf=no=>S.rooms.find(r=>r.no===no);
 const resOf=id=>S.reservations.find(r=>r.id===id);
 const pill=t=>{const m={"Checked in":"p-ok","Confirmed":"p-info","Checked out":"p-gray","Pending":"p-warn","Cancelled":"p-bad","Occupied":"p-ok","Vacant":"p-gray","Dirty":"p-warn","Out of order":"p-bad","To do":"p-gray","In progress":"p-info","Done":"p-ok","Connected":"p-ok","Manual":"p-gray","Paused":"p-warn","Settled":"p-ok","Unsettled":"p-warn","Active":"p-ok","Issued":"p-info","Balanced":"p-ok","No entries":"p-gray"};return `<span class="pill ${m[t]||"p-gray"}">${esc(t)}</span>`;};
 const roomClass=s=>({Occupied:"r-occ",Vacant:"r-vac",Dirty:"r-dirty","Out of order":"r-ooo"}[s]||"r-vac");
-function roomTile(r){return `<div class="room ${roomClass(r.status)}"><b>${r.no}</b>${esc(r.type)}<br>Floor ${r.floor} &middot; ${esc(r.status)}</div>`;}
+function guestInRoom(no){const r=S.reservations.find(x=>x.room===no&&x.status==="Checked in");return r?r.guest:"";}
+function roomTile(r){const g=guestInRoom(r.no);return `<div class="room ${roomClass(r.status)}"><b>${r.no}</b>${esc(r.type)}<br>Floor ${r.floor} &middot; ${esc(r.status)}${g?`<br>${esc(g)}`:""}</div>`;}
 const statusOpts=(cur,list)=>list.map(s=>`<option ${s===cur?"selected":""}>${s}</option>`).join("");
 const roomOpts=(filter)=>S.rooms.filter(filter||(()=>true)).map(r=>`<option value="${r.no}">${r.no} &middot; ${esc(r.type)}</option>`).join("");
 const msgBanner=()=>S.ui.msg?`<div class="${S.ui.msgWarn?"warnbox":"banner"}">${esc(S.ui.msg)}</div>`:"";
@@ -273,7 +274,7 @@ function vFront(){
     if(t==="Arrivals") act=`<button class="btn sm" data-act="checkin" data-id="${r.id}">Check in</button>`;
     else if(t==="In-house") act=`<div class="row"><select id="tr-${r.id}">${roomOpts(x=>x.status==="Vacant")}</select><button class="btn sm ghost" data-act="transfer" data-id="${r.id}">Move room</button><button class="btn sm" data-act="checkout" data-id="${r.id}">Check out</button></div>`;
     else act=`<button class="btn sm" data-act="checkout" data-id="${r.id}">Check out</button>`;
-    return `<tr><td><b>${esc(r.guest)}</b></td><td>${r.room}</td><td>${r.ci} to ${r.co}</td><td>${pill(r.status)}</td><td>${fmt(balOf(r))}</td><td>${act}</td></tr>`;}).join("")||'<tr><td colspan=6 class="muted">Nothing to show</td></tr>'}
+    return `<tr><td><b>${esc(r.guest)}</b></td><td>${r.room}</td><td>${r.ci} to ${r.co}<div class="muted">Expected ${S.ckin} in / ${S.ckout} out</div><div class="muted">Actual in ${r.checkedInAt||"-"} · out ${r.checkedOutAt||"-"}</div></td><td>${pill(r.status)}</td><td>${fmt(balOf(r))}</td><td>${act}</td></tr>`;}).join("")||'<tr><td colspan=6 class="muted">Nothing to show</td></tr>'}
   </tbody></table></div>
   <div class="card"><h3>Check-in and check-out rules</h3><div class="muted">Check-in blocks out-of-order rooms and rooms already occupied. Check-out is blocked while a balance is due, and it sends the room to housekeeping.</div></div>`;
 }
@@ -281,7 +282,13 @@ function vFront(){
 function vRooms(){
   const counts=S.rooms.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{});
   return `${msgBanner()}<div class="grid k3">${["Occupied","Vacant","Dirty","Out of order"].map(s=>`<div class="card stat"><div class="l">${s}</div><div class="v">${counts[s]||0}</div></div>`).join("")}</div>
-  <div class="card"><h3>Floor map</h3>${[1,2,3].map(f=>`<div class="muted" style="margin:10px 0 6px">Floor ${f}</div><div class="rooms">${S.rooms.filter(r=>r.floor===f).map(r=>`<div>${roomTile(r)}<select data-chg="roomStatus" data-no="${r.no}" style="width:100%;margin-top:4px;font-size:12px">${statusOpts(r.status,["Vacant","Occupied","Dirty","Out of order"])}</select></div>`).join("")}</div>`).join("")}</div>
+  <div class="card"><h3>Floor map and room in-charge</h3>${[1,2,3].map(f=>`<div class="row" style="margin:10px 0 6px;justify-content:space-between"><b>Floor ${f}</b><label class="muted">In-charge <select data-chg="incharge" data-f="${f}" style="font-size:12px">${["",...S.staff.filter(s=>s.dept==="Housekeeping").map(s=>s.name)].map(n=>`<option ${n===(S.floorIncharge[f]||"")?"selected":""} value="${esc(n)}">${n||"Not assigned"}</option>`).join("")}</select></label></div><div class="rooms">${S.rooms.filter(r=>r.floor===f).map(r=>`<div>${roomTile(r)}<select data-chg="roomStatus" data-no="${r.no}" style="width:100%;margin-top:4px;font-size:12px">${statusOpts(r.status,["Vacant","Occupied","Dirty","Out of order"])}</select></div>`).join("")}</div>`).join("")}</div>
+  <div class="card"><h3>Add or edit a room</h3><div class="formrow">
+    <label>Room number<input id="rn" placeholder="e.g. 305"></label>
+    <label>Type<select id="rt">${TYPES.map(([t])=>`<option>${t}</option>`).join("")}</select></label>
+    <label>Floor<select id="rf"><option>1</option><option>2</option><option>3</option></select></label>
+    <button class="btn" data-act="addRoom">Add room</button></div>
+    <div class="muted" style="margin-top:8px">Room number must be unique. New rooms start Vacant. Rates come from the room type in Rate management.</div></div>
   <div class="card"><h3>Room types</h3><table><thead><tr><th>Type</th><th>Rooms</th><th>Base rate</th></tr></thead><tbody>
   ${TYPES.map(([t,b])=>`<tr><td><b>${esc(t)}</b></td><td>${S.rooms.filter(r=>r.type===t).map(r=>r.no).join(", ")}</td><td>${fmt(b)}</td></tr>`).join("")}</tbody></table></div>`;
 }
@@ -306,7 +313,7 @@ function vHk(){
   <div class="card" style="margin-top:14px"><h3>Create task</h3><div class="formrow">
     <label>Room<select id="hr">${roomOpts()}</select></label>
     <label>Type<select id="ht"><option>Cleaning</option><option>Inspection</option><option>Maintenance</option></select></label>
-    <label>Assignee<input id="ha" value="Housekeeping A"></label>
+    <label>Assignee<select id="ha">${S.staff.filter(s=>s.dept==="Housekeeping").map(s=>`<option>${esc(s.name)}</option>`).join("")}</select></label>
     <button class="btn" data-act="hkAdd">Add task</button></div></div>`;
 }
 
@@ -485,6 +492,8 @@ function seedExtra(){
   S.expenses=[{id:"x1",desc:"Laundry chemicals vendor",cat:"Housekeeping",amt:18500}];
   S.feedback=[{id:"fb1",guest:"Daniel Smith",rating:5,comment:"Excellent check-in"},{id:"fb2",guest:"Sofia Rossi",rating:4,comment:"Lovely stay, breakfast could be faster"}];
   S.nightAudits=[];S.comms=[];
+  if(!S.floorIncharge)S.floorIncharge={1:"",2:"",3:""};
+  S.staff.push({id:"f4",name:"Meena R",dept:"Housekeeping",shift:"Evening 15-23",present:true});
 }
 const ACT={
   postPOS(){
@@ -530,6 +539,12 @@ const ACT={
   },
   stockIn(d){const s=S.stock.find(x=>x.id===d.id);s.qty+=10;log("Received 10 "+s.item);say("Stock updated.");},
   stockOut(d){const s=S.stock.find(x=>x.id===d.id);s.qty=Math.max(0,s.qty-1);log("Issued 1 "+s.item);say("Stock updated.");},
+  addRoom(){
+    const no=$("rn").value.trim();if(!no){say("Enter a room number.",1);return;}
+    if(S.rooms.some(r=>r.no===no)){say("Room "+no+" already exists.",1);return;}
+    const t=$("rt").value;S.rooms.push({no,type:t,floor:+$("rf").value,status:"Vacant"});S.rooms.sort((a,b)=>a.no.localeCompare(b.no));
+    log("Room "+no+" added");say("Room "+no+" added.");
+  },
   toggleStaff(d){const s=S.staff.find(x=>x.id===d.id);s.present=!s.present;log(s.name+" marked "+(s.present?"present":"absent"));say("Attendance updated.");},
   miscSale(){
     const desc=$("ms").value.trim(),amt=+$("msa").value;
@@ -578,12 +593,12 @@ const ACT={
     const r=resOf(d.id);const room=roomOf(r.room);
     if(room.status==="Out of order"){say("Room "+room.no+" is out of order. Move the guest first.",1);return;}
     if(room.status==="Occupied"&&S.reservations.some(x=>x.id!==r.id&&x.room===room.no&&x.status==="Checked in")){say("Room "+room.no+" is already occupied.",1);return;}
-    r.status="Checked in";room.status="Occupied";log(r.guest+" checked in to room "+room.no);say(r.guest+" checked in to room "+room.no+".");
+    r.status="Checked in";r.checkedInAt=nowT();room.status="Occupied";log(r.guest+" checked in to room "+room.no);say(r.guest+" checked in to room "+room.no+".");
   },
   checkout(d){
     const r=resOf(d.id);const b=balOf(r);
     if(b>0.5){say("Balance due "+fmt(b)+" on "+r.id+". Record a payment in Finance before check-out.",1);return;}
-    const room=roomOf(r.room);r.status="Checked out";
+    const room=roomOf(r.room);r.status="Checked out";r.checkedOutAt=nowT();
     if(room){room.status="Dirty";S.tasks.unshift({id:uid("t"),room:room.no,type:"Cleaning",status:"To do",assignee:"Housekeeping A"});}
     log(r.guest+" checked out of room "+r.room+"; cleaning task created");say(r.guest+" checked out. Room "+r.room+" sent to housekeeping.");
   },
@@ -673,6 +688,7 @@ const ACT={
   }
 };
 const CHG={
+  incharge(el){S.floorIncharge[el.dataset.f]=el.value;log("Floor "+el.dataset.f+" in-charge set to "+(el.value||"none"));say("In-charge saved.");},
   reqStatus(el){const q=S.requests.find(x=>x.id===el.dataset.id);q.status=el.value;log("Request for room "+q.room+" set to "+el.value);say("Request updated.");},
   resStatus(el){const r=resOf(el.dataset.id);r.status=el.value;log(r.id+" status set to "+el.value);say(r.id+" is now "+el.value+".");},
   roomStatus(el){const rm=roomOf(el.dataset.no);rm.status=el.value;log("Room "+rm.no+" set to "+el.value);say("Room "+rm.no+" set to "+el.value+".");},
@@ -700,6 +716,7 @@ document.addEventListener("input",e=>{
 
 S=load();
 seedExtra();
+if(!S.floorIncharge)S.floorIncharge={1:"",2:"",3:""};
 render();
 </script>
 </body>
