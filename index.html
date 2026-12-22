@@ -1,14 +1,706 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#101827" />
-    <meta name="description" content="Hospitality360 — hospitality operations and customer relationship management." />
-    <title>Hospitality360 CRM</title>
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Hospitality CRM Demo</title>
+<meta name="description" content="Interactive hotel CRM and property management demo covering reservations, front office check-in and check-out, rates, housekeeping, travel agents, corporate accounts, folio finance with double-entry ledger, OTA channel sync, reports, users and audit log. Sample data for a fictional hotel.">
+<style>
+:root{--bg:#f5f7fb;--card:#fff;--ink:#1d2433;--muted:#6b7385;--line:#e4e8f0;--brand:#0f766e;--brand2:#14b8a6;--side:#0f2a2a}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;background:var(--bg);color:var(--ink);font-size:14px}
+.app{display:grid;grid-template-columns:220px 1fr;min-height:100vh}
+aside{background:var(--side);color:#cfe9e6;padding:18px 12px;position:sticky;top:0;height:100vh;overflow:auto}
+.brand{font-weight:700;color:#fff;font-size:16px;padding:6px 10px 16px}
+.brand small{display:block;color:#7fb7b0;font-weight:400;font-size:12px}
+nav button{display:block;width:100%;text-align:left;background:none;border:0;color:#cfe9e6;padding:9px 12px;border-radius:8px;cursor:pointer;font:inherit}
+nav button:hover{background:#17403f}
+nav button.on{background:var(--brand);color:#fff}
+main{padding:22px 26px;min-width:0}
+header.top{display:flex;justify-content:space-between;align-items:center;margin-bottom:16px;gap:12px;flex-wrap:wrap}
+h1{font-size:22px;margin:0}
+h3{margin:0 0 10px;font-size:15px}
+.tag{font-size:11px;background:#fef3c7;color:#92400e;padding:3px 8px;border-radius:99px}
+.grid{display:grid;gap:14px}
+.k4{grid-template-columns:repeat(4,1fr)}
+.k2{grid-template-columns:1fr 1fr}
+.k3{grid-template-columns:repeat(3,1fr)}
+@media(max-width:1000px){.k4,.k3{grid-template-columns:1fr 1fr}}
+@media(max-width:800px){.k4,.k3,.k2{grid-template-columns:1fr}.app{grid-template-columns:1fr}aside{position:static;height:auto}}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px;margin-bottom:14px;min-width:0}
+.stat .v{font-size:24px;font-weight:700}
+.stat .l,.muted{color:var(--muted);font-size:12px}
+.stat .d{font-size:12px;color:#16a34a}
+table{width:100%;border-collapse:collapse}
+th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{font-size:12px;color:var(--muted);font-weight:600;text-transform:uppercase;letter-spacing:.03em}
+.pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600;white-space:nowrap}
+.p-ok{background:#dcfce7;color:#166534}.p-warn{background:#fef3c7;color:#92400e}.p-bad{background:#fee2e2;color:#991b1b}.p-info{background:#e0f2fe;color:#075985}.p-gray{background:#eef1f6;color:#475069}
+input,select,textarea{font:inherit;padding:7px 9px;border:1px solid var(--line);border-radius:8px;background:#fff;color:var(--ink);max-width:100%}
+button.btn{background:var(--brand);color:#fff;border:0;padding:7px 13px;border-radius:8px;cursor:pointer;font:inherit}
+button.btn:hover{background:#0d645d}
+button.ghost{background:#fff;color:var(--ink);border:1px solid var(--line)}
+button.sm{padding:4px 9px;font-size:12px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar{height:10px;background:#eef1f6;border-radius:99px;overflow:hidden}
+.bar>span{display:block;height:100%;background:linear-gradient(90deg,var(--brand),var(--brand2))}
+.rooms{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px}
+.room{border-radius:10px;padding:10px;color:#fff;font-size:12px}
+.room b{display:block;font-size:15px}
+.r-occ{background:#0f766e}.r-vac{background:#64748b}.r-dirty{background:#d97706}.r-ooo{background:#dc2626}
+.legend{display:flex;gap:12px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:6px 0}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:4px;vertical-align:middle}
+.board{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+@media(max-width:800px){.board{grid-template-columns:1fr}}
+.col{background:#f1f4f9;border-radius:10px;padding:10px;min-height:160px}
+.col h4{margin:2px 2px 10px;font-size:13px;display:flex;justify-content:space-between}
+.item{background:#fff;border:1px solid var(--line);border-radius:8px;padding:10px;margin-bottom:8px}
+.banner{background:#ecfdf5;border:1px solid #a7f3d0;color:#065f46;padding:10px 12px;border-radius:8px;margin-bottom:14px}
+.warnbox{background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;padding:10px 12px;border-radius:8px;margin-bottom:14px}
+.chart{display:flex;align-items:flex-end;gap:10px;height:160px;padding-top:8px}
+.chart div{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;font-size:11px;color:var(--muted)}
+.chart span{width:100%;background:linear-gradient(180deg,var(--brand2),var(--brand));border-radius:6px 6px 0 0}
+.tabs{display:flex;gap:6px;margin-bottom:12px;flex-wrap:wrap}
+.tabs button{background:#fff;border:1px solid var(--line);padding:6px 12px;border-radius:99px;cursor:pointer;font:inherit}
+.tabs button.on{background:var(--ink);color:#fff;border-color:var(--ink)}
+.formrow{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin-top:10px}
+.formrow label{display:flex;flex-direction:column;font-size:12px;color:var(--muted);gap:4px}
+.login{max-width:380px;margin:60px auto;text-align:center}
+textarea{width:100%;min-height:200px;font-family:ui-monospace,monospace;font-size:12px}
+</style>
+</head>
+<body>
+<div class="app">
+<aside>
+  <div class="brand">Grand Harbor Hotel<small>CRM demo &middot; sample data</small></div>
+  <nav id="nav">
+    <button data-nav="dash">Dashboard</button>
+    <button data-nav="guests">Guest CRM</button>
+    <button data-nav="res">Reservations</button>
+    <button data-nav="front">Front office</button>
+    <button data-nav="rooms">Rooms</button>
+    <button data-nav="rates">Rate management</button>
+    <button data-nav="hk">Housekeeping</button>
+    <button data-nav="agents">Travel agents</button>
+    <button data-nav="corp">Corporate accounts</button>
+    <button data-nav="finance">Finance and accounting</button>
+    <button data-nav="channels">Channel integrations</button>
+    <button data-nav="reports">Reports and analytics</button>
+    <button data-nav="admin">Users and audit log</button>
+    <button data-nav="tape">Tape chart</button>
+    <button data-nav="groups">Group bookings</button>
+    <button data-nav="pos">POS and services</button>
+    <button data-nav="maint">Maintenance</button>
+    <button data-nav="service">Guest requests</button>
+    <button data-nav="inv">Inventory</button>
+    <button data-nav="staff">Staff and shifts</button>
+    <button data-nav="misc">Misc sales and expenses</button>
+    <button data-nav="loyal">Loyalty and feedback</button>
+    <button data-nav="audit">Night audit</button>
+    <button data-nav="settings">Settings</button>
+  </nav>
+</aside>
+<main>
+<header class="top">
+  <div><h1 id="title">Dashboard</h1><div class="muted" id="sub"></div></div>
+  <div class="row"><span class="tag">Demo &middot; sample data</span><button class="btn ghost sm" data-act="reset">Reset demo data</button></div>
+</header>
+<div id="view"></div>
+</main>
+</div>
+
+<script>
+const KEY="hcrm-demo-v2";
+const TODAY="2026-12-22";
+const TITLES={tape:"Tape chart",groups:"Group bookings",pos:"POS and services",maint:"Maintenance",service:"Guest requests",inv:"Inventory",staff:"Staff and shifts",misc:"Misc sales and expenses",loyal:"Loyalty and feedback",audit:"Night audit",dash:"Dashboard",guests:"Guest CRM",res:"Reservations",front:"Front office",rooms:"Rooms",rates:"Rate management",hk:"Housekeeping",agents:"Travel agents",corp:"Corporate accounts",finance:"Finance and accounting",channels:"Channel integrations",reports:"Reports and analytics",admin:"Users and audit log",settings:"Settings"};
+const TYPES=[["Deluxe King",8500],["Twin",6200],["Executive Suite",15800],["Ocean View",11200],["Presidential",32000]];
+const PLANS=["Room only","Breakfast","Corporate"];
+const SOURCES=["Direct","Website","Walk-in","Travel agent","OTA","Corporate"];
+const fmt=n=>"₹"+Math.round(n||0).toLocaleString("en-IN");
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const $=id=>document.getElementById(id);
+const uid=p=>p+Date.now().toString(36)+Math.random().toString(36).slice(2,5);
+const nowT=()=>new Date().toTimeString().slice(0,5);
+const nights=(a,b)=>Math.max(1,Math.round((new Date(b)-new Date(a))/864e5));
+let S;
+
+function seed(){
+  const rates={},restr={};
+  TYPES.forEach(([t,b])=>{rates[t]={"Room only":b,"Breakfast":Math.round(b*1.12),"Corporate":Math.round(b*0.94)};restr[t]=t==="Presidential"?2:1;});
+  const roomRows=[["101","Deluxe King",1,"Occupied"],["102","Deluxe King",1,"Vacant"],["103","Twin",1,"Dirty"],["201","Executive Suite",2,"Occupied"],["202","Executive Suite",2,"Vacant"],["203","Deluxe King",2,"Out of order"],["301","Ocean View",3,"Occupied"],["302","Ocean View",3,"Vacant"],["303","Presidential",3,"Vacant"],["304","Twin",3,"Occupied"]];
+  S={hotel:"Grand Harbor Hotel",currency:"INR",ckin:"14:00",ckout:"11:00",tax:12,props:["Grand Harbor Hotel","Harbor Annex (sample)"],prop:0,user:"",loggedIn:false,
+    rates,restr,
+    rooms:roomRows.map(([no,type,floor,status])=>({no,type,floor,status})),
+    guests:[
+      {id:"g1",name:"Ananya Rao",email:"ananya@mail.com",phone:"+91 98xxx 10101",country:"India",tier:"Gold",notes:"High floor, late checkout"},
+      {id:"g2",name:"Daniel Smith",email:"d.smith@mail.com",phone:"+1 415 555 0182",country:"USA",tier:"Platinum",notes:"Corporate guest, Acme Ltd"},
+      {id:"g3",name:"Mei Lin",email:"mei.lin@mail.com",phone:"+65 9123 4567",country:"Singapore",tier:"Silver",notes:"Vegetarian breakfast"},
+      {id:"g4",name:"Omar Haddad",email:"omar.h@mail.com",phone:"+971 50 555 1234",country:"UAE",tier:"Gold",notes:"Airport transfer requested"},
+      {id:"g5",name:"Sofia Rossi",email:"sofia.r@mail.com",phone:"+39 333 555 0199",country:"Italy",tier:"Silver",notes:"Anniversary setup"},
+      {id:"g6",name:"Priya Nair",email:"priya.n@mail.com",phone:"+91 90000 22222",country:"India",tier:"Silver",notes:""}],
+    agents:[{id:"a1",name:"Wanderlust Travel",pct:10,settled:false},{id:"a2",name:"Skyline Tours",pct:8,settled:false}],
+    corps:[{id:"c1",name:"Acme Ltd",limit:500000}],
+    reservations:[],invoices:[],ledger:[],
+    tasks:[{id:"t1",room:"103",type:"Cleaning",status:"To do",assignee:"Housekeeping A"},{id:"t2",room:"203",type:"Maintenance",status:"In progress",assignee:"Engineering"},{id:"t3",room:"301",type:"Inspection",status:"Done",assignee:"Supervisor"}],
+    channels:[{name:"Booking.com",status:"Connected",last:"09:10",on:true},{name:"Expedia",status:"Connected",last:"09:12",on:true},{name:"Website",status:"Connected",last:"09:15",on:true},{name:"Walk-in / Direct",status:"Manual",last:"n/a",on:true}],
+    syncLog:[{t:"09:12",ch:"Expedia",what:"Pulled 1 booking, pushed availability for 14 days",res:"OK"},{t:"09:10",ch:"Booking.com",what:"Pushed rates for Deluxe King",res:"OK"}],
+    users:[{name:"Front Desk (demo)",role:"Front Office",status:"Active"},{name:"Housekeeping Lead",role:"Housekeeping",status:"Active"},{name:"Finance Controller",role:"Finance",status:"Active"},{name:"General Manager",role:"Admin",status:"Active"}],
+    audit:[{t:"09:02",u:"System",msg:"Demo data loaded"}],
+    nextRes:1041,
+    ui:{tab:"dash",foTab:"Arrivals",newRes:false,folio:"",msg:""}};
+  [
+    {guest:"Ananya Rao",gid:"g1",room:"101",type:"Deluxe King",ci:"2026-12-22",co:"2026-12-25",plan:"Room only",status:"Checked in",source:"Direct",advance:10000},
+    {guest:"Daniel Smith",gid:"g2",room:"201",type:"Executive Suite",ci:"2026-12-22",co:"2026-12-28",plan:"Breakfast",status:"Checked in",source:"Corporate",corp:"c1"},
+    {guest:"Omar Haddad",gid:"g4",room:"202",type:"Executive Suite",ci:"2026-12-23",co:"2026-12-27",plan:"Breakfast",status:"Confirmed",source:"OTA"},
+    {guest:"Mei Lin",gid:"g3",room:"302",type:"Ocean View",ci:"2026-12-24",co:"2026-12-26",plan:"Breakfast",status:"Confirmed",source:"Travel agent",agent:"a1"},
+    {guest:"Sofia Rossi",gid:"g5",room:"301",type:"Ocean View",ci:"2026-12-20",co:"2026-12-23",plan:"Room only",status:"Checked out",source:"Direct",advance:33600},
+    {guest:"Priya Nair",gid:"g6",room:"303",type:"Presidential",ci:"2026-12-29",co:"2026-12-31",plan:"Breakfast",status:"Pending",source:"Website"}
+  ].forEach(makeRes);
+  return S;
+}
+function load(){try{const s=localStorage.getItem(KEY);if(s){return JSON.parse(s);}}catch(e){}return seed();}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));}catch(e){}}
+
+function post(desc,dr,cr,amt){S.ledger.unshift({date:TODAY,desc,dr,cr,amt});}
+function log(msg){S.audit.unshift({t:nowT(),u:S.user||"Demo user",msg});S.audit=S.audit.slice(0,60);}
+function makeRes(o){
+  const n=nights(o.ci,o.co);
+  const rate=S.rates[o.type][o.plan];
+  const room=rate*n, tax=Math.round(room*S.tax/100);
+  const r={id:"R-"+(S.nextRes++),guest:o.guest,gid:o.gid,room:o.room,type:o.type,ci:o.ci,co:o.co,nights:n,plan:o.plan,status:o.status,source:o.source,agent:o.agent||"",corp:o.corp||"",
+    charges:[{desc:n+" night(s) room charge",amt:room,k:"room"},{desc:"Tax "+S.tax+"%",amt:tax,k:"tax"}],payments:[],refunds:[]};
+  post(r.id+" room charge","Guest receivable","Room revenue",room);
+  post(r.id+" tax","Guest receivable","Tax payable",tax);
+  if(o.advance){r.payments.push({method:"Card",amt:o.advance});post(r.id+" advance payment","Bank","Guest receivable",o.advance);}
+  S.reservations.unshift(r);
+  return r;
+}
+const chargesOf=r=>r.charges.reduce((a,c)=>a+c.amt,0);
+const paidOf=r=>r.payments.reduce((a,p)=>a+p.amt,0)-r.refunds.reduce((a,p)=>a+p.amt,0);
+const balOf=r=>chargesOf(r)-paidOf(r);
+const roomRateOf=r=>(r.charges.find(c=>c.k==="room")||{amt:0}).amt;
+const roomOf=no=>S.rooms.find(r=>r.no===no);
+const resOf=id=>S.reservations.find(r=>r.id===id);
+const pill=t=>{const m={"Checked in":"p-ok","Confirmed":"p-info","Checked out":"p-gray","Pending":"p-warn","Cancelled":"p-bad","Occupied":"p-ok","Vacant":"p-gray","Dirty":"p-warn","Out of order":"p-bad","To do":"p-gray","In progress":"p-info","Done":"p-ok","Connected":"p-ok","Manual":"p-gray","Paused":"p-warn","Settled":"p-ok","Unsettled":"p-warn","Active":"p-ok","Issued":"p-info","Balanced":"p-ok","No entries":"p-gray"};return `<span class="pill ${m[t]||"p-gray"}">${esc(t)}</span>`;};
+const roomClass=s=>({Occupied:"r-occ",Vacant:"r-vac",Dirty:"r-dirty","Out of order":"r-ooo"}[s]||"r-vac");
+function roomTile(r){return `<div class="room ${roomClass(r.status)}"><b>${r.no}</b>${esc(r.type)}<br>Floor ${r.floor} &middot; ${esc(r.status)}</div>`;}
+const statusOpts=(cur,list)=>list.map(s=>`<option ${s===cur?"selected":""}>${s}</option>`).join("");
+const roomOpts=(filter)=>S.rooms.filter(filter||(()=>true)).map(r=>`<option value="${r.no}">${r.no} &middot; ${esc(r.type)}</option>`).join("");
+const msgBanner=()=>S.ui.msg?`<div class="${S.ui.msgWarn?"warnbox":"banner"}">${esc(S.ui.msg)}</div>`:"";
+function say(m,warn){S.ui.msg=m;S.ui.msgWarn=!!warn;}
+
+/* ---------- views ---------- */
+function vLogin(){
+  return `<div class="card login"><h3>Sign in</h3><p class="muted">Demo only. No password is needed.</p>
+  <button class="btn" data-act="login">Sign in as front desk (demo)</button></div>`;
+}
+
+function vDash(){
+  const total=S.rooms.length, occ=S.rooms.filter(r=>r.status==="Occupied").length;
+  const inh=S.reservations.filter(r=>r.status==="Checked in");
+  const adr=inh.length?Math.round(inh.reduce((a,r)=>a+roomRateOf(r)/r.nights,0)/inh.length):0;
+  const billed=S.reservations.filter(r=>r.status!=="Cancelled").reduce((a,r)=>a+chargesOf(r),0);
+  const bal=S.reservations.filter(r=>r.status!=="Cancelled").reduce((a,r)=>a+Math.max(0,balOf(r)),0);
+  const arr=S.reservations.filter(r=>r.ci===TODAY&&(r.status==="Confirmed"||r.status==="Pending")).length;
+  const open=S.tasks.filter(t=>t.status!=="Done").length;
+  const days=[["Dec 19",62],["Dec 20",70],["Dec 21",78],["Dec 22",Math.round(occ/total*100)],["Dec 23",84],["Dec 24",88],["Dec 25",80]];
+  return `${msgBanner()}
+  <div class="grid k3">
+    <div class="card stat"><div class="l">Occupancy today</div><div class="v">${Math.round(occ/total*100)}%</div><div class="d">${occ} of ${total} rooms</div></div>
+    <div class="card stat"><div class="l">Average daily rate</div><div class="v">${fmt(adr)}</div><div class="d">In-house rooms</div></div>
+    <div class="card stat"><div class="l">Gross billed</div><div class="v">${fmt(billed)}</div><div class="d">All active folios</div></div>
+    <div class="card stat"><div class="l">Outstanding balances</div><div class="v">${fmt(bal)}</div><div class="d">Not yet paid</div></div>
+    <div class="card stat"><div class="l">Arrivals today</div><div class="v">${arr}</div><div class="d">Confirmed or pending</div></div>
+    <div class="card stat"><div class="l">Open housekeeping tasks</div><div class="v">${open}</div><div class="d">Across all teams</div></div>
+  </div>
+  <div class="grid k2">
+    <div class="card"><h3>Occupancy forecast (sample)</h3>
+      <div class="chart">${days.map(([d,p])=>`<div><span style="height:${p}%"></span>${d}</div>`).join("")}</div></div>
+    <div class="card"><h3>Room status</h3>
+      <div class="legend"><span><i style="background:#0f766e"></i>Occupied</span><span><i style="background:#64748b"></i>Vacant</span><span><i style="background:#d97706"></i>Dirty</span><span><i style="background:#dc2626"></i>Out of order</span></div>
+      <div class="rooms">${S.rooms.map(roomTile).join("")}</div></div>
+  </div>
+  <div class="card"><h3>Recent activity</h3>${S.audit.slice(0,6).map(a=>`<div style="padding:6px 0;border-bottom:1px solid var(--line)"><span class="muted">${a.t}</span> &middot; ${esc(a.msg)}</div>`).join("")}</div>`;
+}
+
+function vGuests(){
+  return `${msgBanner()}<div class="card">
+    <div class="row" style="justify-content:space-between"><input id="gq" type="search" placeholder="Search guests by name, email or country" style="min-width:260px"><span class="muted">${S.guests.length} profiles</span></div>
+    <table style="margin-top:10px"><thead><tr><th>Guest</th><th>Contact</th><th>Country</th><th>Tier</th><th>Stays</th><th>Lifetime billed</th><th>Notes</th></tr></thead><tbody>
+    ${S.guests.map(g=>{const rs=S.reservations.filter(r=>r.gid===g.id);const sp=rs.reduce((a,r)=>a+chargesOf(r),0);return `<tr data-row="${esc((g.name+" "+g.email+" "+g.country).toLowerCase())}"><td><b>${esc(g.name)}</b></td><td>${esc(g.email)}<div class="muted">${esc(g.phone)}</div></td><td>${esc(g.country)}</td><td>${pill(g.tier)}</td><td>${rs.length}</td><td>${fmt(sp)}</td><td class="muted">${esc(g.notes)}</td></tr>`;}).join("")}
+    </tbody></table></div>
+    <div class="card"><h3>Add guest profile</h3>
+      <div class="formrow">
+        <label>Full name<input id="gn"></label><label>Email<input id="ge"></label><label>Phone<input id="gp"></label>
+        <label>Country<input id="gc"></label>
+        <label>Tier<select id="gt"><option>Silver</option><option>Gold</option><option>Platinum</option></select></label>
+        <button class="btn" data-act="addGuest">Save guest</button></div></div>`;
+}
+
+function vRes(){
+  const form=S.ui.newRes?`<div class="card"><h3>New reservation</h3>
+    <div class="formrow">
+      <label>Guest name<input id="rg" placeholder="Guest name"></label>
+      <label>Room<select id="rr">${roomOpts()}</select></label>
+      <label>Check-in<input id="ri" type="date" value="2026-12-27"></label>
+      <label>Check-out<input id="ro" type="date" value="2026-12-29"></label>
+      <label>Plan<select id="rp">${PLANS.map(p=>`<option>${p}</option>`).join("")}</select></label>
+      <label>Source<select id="rs">${SOURCES.map(p=>`<option>${p}</option>`).join("")}</select></label>
+      <label>Travel agent<select id="ra"><option value="">None</option>${S.agents.map(a=>`<option value="${a.id}">${esc(a.name)}</option>`).join("")}</select></label>
+      <label>Corporate<select id="rc"><option value="">None</option>${S.corps.map(c=>`<option value="${c.id}">${esc(c.name)}</option>`).join("")}</select></label>
+      <button class="btn" data-act="saveRes">Create reservation</button>
+      <button class="btn ghost" data-act="toggleNew">Cancel</button></div>
+    <div class="muted" style="margin-top:8px">Availability is checked for overlapping stays, and the minimum stay for the room type is enforced. Price comes from the rate plan.</div></div>`:"";
+  return `${msgBanner()}${form}<div class="card">
+    <div class="row" style="justify-content:space-between;margin-bottom:8px"><span class="muted">${S.reservations.length} bookings</span>
+      ${S.ui.newRes?"":`<button class="btn" data-act="toggleNew">+ New reservation</button>`}</div>
+    <table><thead><tr><th>ID</th><th>Guest</th><th>Room</th><th>Stay</th><th>Plan</th><th>Source</th><th>Billed</th><th>Balance</th><th>Status</th><th>Set status</th></tr></thead><tbody>
+    ${S.reservations.map(r=>`<tr><td>${r.id}</td><td><b>${esc(r.guest)}</b></td><td>${r.room}</td><td>${r.ci} to ${r.co}<div class="muted">${r.nights} night(s)</div></td><td>${esc(r.plan)}</td><td>${esc(r.source)}</td><td>${fmt(chargesOf(r))}</td><td>${fmt(balOf(r))}</td><td>${pill(r.status)}</td>
+    <td>${["Checked in","Checked out"].includes(r.status)?'<span class="muted">Front office</span>':`<select data-chg="resStatus" data-id="${r.id}">${statusOpts(r.status,["Pending","Confirmed","Cancelled"])}</select>`}</td></tr>`).join("")}
+    </tbody></table></div>`;
+}
+
+function vFront(){
+  const t=S.ui.foTab;
+  let list;
+  if(t==="Arrivals") list=S.reservations.filter(r=>r.status==="Confirmed"||r.status==="Pending");
+  else if(t==="In-house") list=S.reservations.filter(r=>r.status==="Checked in");
+  else list=S.reservations.filter(r=>r.status==="Checked in"&&r.co<="2026-12-25");
+  const tabs=["Arrivals","In-house","Departures"].map(x=>`<button class="${x===t?"on":""}" data-act="foTab" data-t="${x}">${x}</button>`).join("");
+  return `${msgBanner()}<div class="tabs">${tabs}</div><div class="card"><table><thead><tr><th>Guest</th><th>Room</th><th>Stay</th><th>Status</th><th>Balance</th><th>Actions</th></tr></thead><tbody>
+  ${list.map(r=>{
+    let act="";
+    if(t==="Arrivals") act=`<button class="btn sm" data-act="checkin" data-id="${r.id}">Check in</button>`;
+    else if(t==="In-house") act=`<div class="row"><select id="tr-${r.id}">${roomOpts(x=>x.status==="Vacant")}</select><button class="btn sm ghost" data-act="transfer" data-id="${r.id}">Move room</button><button class="btn sm" data-act="checkout" data-id="${r.id}">Check out</button></div>`;
+    else act=`<button class="btn sm" data-act="checkout" data-id="${r.id}">Check out</button>`;
+    return `<tr><td><b>${esc(r.guest)}</b></td><td>${r.room}</td><td>${r.ci} to ${r.co}</td><td>${pill(r.status)}</td><td>${fmt(balOf(r))}</td><td>${act}</td></tr>`;}).join("")||'<tr><td colspan=6 class="muted">Nothing to show</td></tr>'}
+  </tbody></table></div>
+  <div class="card"><h3>Check-in and check-out rules</h3><div class="muted">Check-in blocks out-of-order rooms and rooms already occupied. Check-out is blocked while a balance is due, and it sends the room to housekeeping.</div></div>`;
+}
+
+function vRooms(){
+  const counts=S.rooms.reduce((a,r)=>(a[r.status]=(a[r.status]||0)+1,a),{});
+  return `${msgBanner()}<div class="grid k3">${["Occupied","Vacant","Dirty","Out of order"].map(s=>`<div class="card stat"><div class="l">${s}</div><div class="v">${counts[s]||0}</div></div>`).join("")}</div>
+  <div class="card"><h3>Floor map</h3>${[1,2,3].map(f=>`<div class="muted" style="margin:10px 0 6px">Floor ${f}</div><div class="rooms">${S.rooms.filter(r=>r.floor===f).map(r=>`<div>${roomTile(r)}<select data-chg="roomStatus" data-no="${r.no}" style="width:100%;margin-top:4px;font-size:12px">${statusOpts(r.status,["Vacant","Occupied","Dirty","Out of order"])}</select></div>`).join("")}</div>`).join("")}</div>
+  <div class="card"><h3>Room types</h3><table><thead><tr><th>Type</th><th>Rooms</th><th>Base rate</th></tr></thead><tbody>
+  ${TYPES.map(([t,b])=>`<tr><td><b>${esc(t)}</b></td><td>${S.rooms.filter(r=>r.type===t).map(r=>r.no).join(", ")}</td><td>${fmt(b)}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function vRates(){
+  return `${msgBanner()}<div class="card"><h3>Rate plans by room type</h3>
+  <table><thead><tr><th>Room type</th>${PLANS.map(p=>`<th>${p}</th>`).join("")}<th>Minimum stay (nights)</th></tr></thead><tbody>
+  ${TYPES.map(([t])=>`<tr><td><b>${esc(t)}</b></td>${PLANS.map(p=>`<td><input type="number" style="width:110px" value="${S.rates[t][p]}" data-chg="rate" data-t="${esc(t)}" data-p="${p}"></td>`).join("")}<td><input type="number" min="1" style="width:80px" value="${S.restr[t]}" data-chg="minstay" data-t="${esc(t)}"></td></tr>`).join("")}
+  </tbody></table>
+  <div class="muted" style="margin-top:8px">Changes apply to new bookings. Existing folios keep the rate they were booked at.</div></div>
+  <div class="card"><h3>Rate plan terms</h3><table><thead><tr><th>Plan</th><th>Meals</th><th>Cancellation</th></tr></thead><tbody>
+  <tr><td>Room only</td><td>None</td><td>Free until 48 hours before arrival</td></tr>
+  <tr><td>Breakfast</td><td>Breakfast for all guests</td><td>Free until 48 hours before arrival</td></tr>
+  <tr><td>Corporate</td><td>Breakfast</td><td>Non-refundable, billed to company</td></tr></tbody></table></div>`;
+}
+
+function vHk(){
+  const cols=["To do","In progress","Done"];
+  return `${msgBanner()}<div class="board">${cols.map(c=>`<div class="col"><h4><span>${c}</span><span class="muted">${S.tasks.filter(t=>t.status===c).length}</span></h4>
+  ${S.tasks.filter(t=>t.status===c).map(t=>`<div class="item"><b>Room ${t.room} &middot; ${esc(t.type)}</b><div class="muted">${esc(t.assignee)}</div><div class="row" style="margin-top:6px">${cols.filter(x=>x!==c).map(x=>`<button class="btn sm ghost" data-act="hkMove" data-id="${t.id}" data-to="${x}">${x}</button>`).join("")}</div></div>`).join("")||'<div class="muted">Empty</div>'}
+  </div>`).join("")}</div>
+  <div class="card" style="margin-top:14px"><h3>Create task</h3><div class="formrow">
+    <label>Room<select id="hr">${roomOpts()}</select></label>
+    <label>Type<select id="ht"><option>Cleaning</option><option>Inspection</option><option>Maintenance</option></select></label>
+    <label>Assignee<input id="ha" value="Housekeeping A"></label>
+    <button class="btn" data-act="hkAdd">Add task</button></div></div>`;
+}
+
+function vAgents(){
+  return `${msgBanner()}<div class="card"><table><thead><tr><th>Agency</th><th>Commission</th><th>Bookings</th><th>Booked value</th><th>Commission due</th><th>Status</th><th></th></tr></thead><tbody>
+  ${S.agents.map(a=>{const rs=S.reservations.filter(r=>r.agent===a.id&&r.status!=="Cancelled");const base=rs.reduce((x,r)=>x+roomRateOf(r),0);const com=Math.round(base*a.pct/100);return `<tr><td><b>${esc(a.name)}</b></td><td>${a.pct}%</td><td>${rs.length}</td><td>${fmt(base)}</td><td>${fmt(com)}</td><td>${pill(a.settled?"Settled":"Unsettled")}</td><td>${a.settled?"":`<button class="btn sm" data-act="settle" data-id="${a.id}">Settle commission</button>`}</td></tr>`;}).join("")}
+  </tbody></table></div>
+  <div class="card"><h3>Add travel agent</h3><div class="formrow"><label>Agency name<input id="an"></label><label>Commission %<input id="ap" type="number" value="10"></label><button class="btn" data-act="agentAdd">Save agent</button></div></div>`;
+}
+
+function vCorp(){
+  return `${msgBanner()}<div class="card"><table><thead><tr><th>Company</th><th>Credit limit</th><th>Outstanding</th><th>Available credit</th><th>Stays</th><th>Invoice</th></tr></thead><tbody>
+  ${S.corps.map(c=>{const rs=S.reservations.filter(r=>r.corp===c.id&&r.status!=="Cancelled");const out=rs.reduce((a,r)=>a+Math.max(0,balOf(r)),0);return `<tr><td><b>${esc(c.name)}</b></td><td>${fmt(c.limit)}</td><td>${fmt(out)}</td><td>${fmt(c.limit-out)}</td><td>${rs.length}</td><td><button class="btn sm" data-act="corpInv" data-id="${c.id}">Raise invoice</button></td></tr>`;}).join("")}
+  </tbody></table><div class="muted" style="margin-top:8px">Corporate stays use the Corporate plan and are billed to the company, not the guest.</div></div>
+  <div class="card"><h3>Issued invoices</h3>${S.invoices.filter(i=>i.kind==="corp").map(i=>`<div class="item">${i.no} &middot; ${esc(i.name)} &middot; ${fmt(i.amt)} &middot; ${i.date} ${pill(i.status)}</div>`).join("")||'<div class="muted">None yet</div>'}</div>
+  <div class="card"><h3>Add corporate account</h3><div class="formrow"><label>Company<input id="cn"></label><label>Credit limit<input id="cl" type="number" value="300000"></label><button class="btn" data-act="corpAdd">Save account</button></div></div>`;
+}
+
+function vFinance(){
+  const id=S.ui.folio||(S.reservations[0]&&S.reservations[0].id);
+  const r=resOf(id);
+  const accts={};S.ledger.forEach(e=>{accts[e.dr]=(accts[e.dr]||0)+e.amt;accts[e.cr]=(accts[e.cr]||0)-e.amt;});
+  const totalDr=S.ledger.reduce((a,e)=>a+e.amt,0);
+  const totalCr=Object.values(accts).filter(v=>v<0).reduce((a,v)=>a-v,0);
+  const check=S.ledger.length?(Math.abs(totalDr-totalCr)<0.5?"Balanced":"Not balanced"):"No entries";
+  const folio=r?`<div class="card"><div class="row" style="justify-content:space-between"><h3>Folio ${r.id} &middot; ${esc(r.guest)}</h3>
+    <select data-chg="pickFolio">${S.reservations.map(x=>`<option value="${x.id}" ${x.id===id?"selected":""}>${x.id} &middot; ${esc(x.guest)}</option>`).join("")}</select></div>
+    <div class="grid k2"><div><div class="muted">Charges</div><table>${r.charges.map(c=>`<tr><td>${esc(c.desc)}</td><td style="text-align:right">${fmt(c.amt)}</td></tr>`).join("")}</table>
+      <div class="formrow"><input id="cd-${r.id}" placeholder="Extra charge (e.g. laundry)"><input id="ca-${r.id}" type="number" placeholder="Amount" style="width:110px"><button class="btn sm" data-act="addCharge" data-id="${r.id}">Post charge</button></div></div>
+    <div><div class="muted">Payments and refunds</div><table>${r.payments.map(p=>`<tr><td>Payment (${esc(p.method)})</td><td style="text-align:right">${fmt(p.amt)}</td></tr>`).join("")}${r.refunds.map(p=>`<tr><td>Refund</td><td style="text-align:right">-${fmt(p.amt)}</td></tr>`).join("")}</table>
+      <div class="formrow"><select id="pm-${r.id}"><option>Card</option><option>UPI</option><option>Cash</option><option>Bank transfer</option></select><input id="pa-${r.id}" type="number" placeholder="Amount" style="width:110px"><button class="btn sm" data-act="addPay" data-id="${r.id}">Record payment</button></div>
+      <div class="formrow"><input id="ra-${r.id}" type="number" placeholder="Refund amount" style="width:140px"><button class="btn sm ghost" data-act="refund" data-id="${r.id}">Issue refund</button></div></div></div>
+    <div class="row" style="justify-content:space-between;margin-top:12px"><b>Balance due</b><b>${fmt(balOf(r))}</b></div></div>`:"";
+  return `${msgBanner()}${folio}
+  <div class="grid k2">
+    <div class="card"><h3>Trial balance by account</h3><table><thead><tr><th>Account</th><th style="text-align:right">Net (debit minus credit)</th></tr></thead><tbody>
+      ${Object.entries(accts).map(([k,v])=>`<tr><td>${esc(k)}</td><td style="text-align:right">${fmt(v)}</td></tr>`).join("")||'<tr><td colspan=2 class="muted">No postings</td></tr>'}
+      <tr><td><b>Ledger check</b></td><td style="text-align:right">${pill(check)}</td></tr></tbody></table>
+      <div class="muted" style="margin-top:6px">Every posting debits one account and credits another, so total debits always equal total credits.</div></div>
+    <div class="card"><h3>Journal (latest 12)</h3><table><thead><tr><th>Date</th><th>Entry</th><th>Debit</th><th>Credit</th><th style="text-align:right">Amount</th></tr></thead><tbody>
+      ${S.ledger.slice(0,12).map(e=>`<tr><td>${e.date}</td><td>${esc(e.desc)}</td><td>${esc(e.dr)}</td><td>${esc(e.cr)}</td><td style="text-align:right">${fmt(e.amt)}</td></tr>`).join("")}</tbody></table></div>
+  </div>
+  <div class="card"><h3>Invoices</h3><table><thead><tr><th>No.</th><th>Billed to</th><th>Amount</th><th>Status</th></tr></thead><tbody>
+  ${S.invoices.map(i=>`<tr><td>${i.no}</td><td>${esc(i.name)}</td><td>${fmt(i.amt)}</td><td>${pill(i.status)}</td></tr>`).join("")||'<tr><td colspan=4 class="muted">None yet</td></tr>'}</tbody></table></div>`;
+}
+
+function vChannels(){
+  return `${msgBanner()}<div class="grid k2">${S.channels.map(c=>`<div class="card"><div class="row" style="justify-content:space-between"><h3>${esc(c.name)}</h3>${pill(c.status)}</div>
+    <div class="muted">Last sync: ${c.last}</div>
+    <div class="row" style="margin-top:10px"><button class="btn sm" data-act="sync" data-name="${esc(c.name)}">Sync now</button><button class="btn sm ghost" data-act="toggleCh" data-name="${esc(c.name)}">${c.on?"Pause":"Resume"}</button></div></div>`).join("")}</div>
+  <div class="card"><h3>Simulate an incoming OTA booking</h3><div class="muted">Creates a Booking.com booking for 26 to 28 Dec in the first vacant Ocean View room. If none is free, an overbooking alert is raised instead of a double booking.</div>
+    <div class="row" style="margin-top:10px"><button class="btn" data-act="simOTA">Receive OTA booking</button></div></div>
+  <div class="card"><h3>Room mapping</h3><table><thead><tr><th>PMS room type</th><th>Booking.com ID</th><th>Expedia ID</th></tr></thead><tbody>
+  ${TYPES.map(([t],i)=>`<tr><td>${esc(t)}</td><td>BK-${String(i+1).padStart(2,"0")}</td><td>EX-${String(i+11)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="card"><h3>Sync log</h3><table><thead><tr><th>Time</th><th>Channel</th><th>Action</th><th>Result</th></tr></thead><tbody>
+  ${S.syncLog.map(l=>`<tr><td>${l.t}</td><td>${esc(l.ch)}</td><td>${esc(l.what)}</td><td>${pill(l.res==="OK"?"Connected":"Manual")}</td></tr>`).join("")}</tbody></table></div>`;
+}
+
+function vReports(){
+  const bySrc={};S.reservations.filter(r=>r.status!=="Cancelled").forEach(r=>bySrc[r.source]=(bySrc[r.source]||0)+chargesOf(r));
+  const max=Math.max(1,...Object.values(bySrc));
+  const tiers={};S.guests.forEach(g=>tiers[g.tier]=(tiers[g.tier]||0)+1);
+  const csv=["ID,Guest,Room,Check-in,Check-out,Plan,Source,Billed,Balance,Status"].concat(S.reservations.map(r=>[r.id,r.guest,r.room,r.ci,r.co,r.plan,r.source,chargesOf(r),balOf(r),r.status].map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(","))).join("\n");
+  return `${msgBanner()}<div class="grid k2">
+  <div class="card"><h3>Billed by booking source</h3>${Object.entries(bySrc).map(([k,v])=>`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${esc(k)}</span><b>${fmt(v)}</b></div><div class="bar"><span style="width:${v/max*100}%"></span></div></div>`).join("")}</div>
+  <div class="card"><h3>Guest tiers</h3>${Object.entries(tiers).map(([k,v])=>`<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${pill(k)}</span><b>${v} guests</b></div><div class="bar"><span style="width:${v/S.guests.length*100}%"></span></div></div>`).join("")}</div>
+  </div>
+  <div class="card"><div class="row" style="justify-content:space-between"><h3>Export reservations (CSV)</h3><button class="btn sm" data-act="copyCsv">Copy to clipboard</button></div>
+  <textarea id="csvbox" readonly>${esc(csv)}</textarea><div class="muted" style="margin-top:6px">Copy this text and paste it into Excel or Google Sheets. Direct file download is not available in this demo.</div></div>`;
+}
+
+function vAdmin(){
+  return `${msgBanner()}<div class="card"><h3>Users</h3><table><thead><tr><th>Name</th><th>Role</th><th>Status</th></tr></thead><tbody>
+  ${S.users.map(u=>`<tr><td>${esc(u.name)}</td><td>${esc(u.role)}</td><td>${pill(u.status)}</td></tr>`).join("")}</tbody></table>
+  <div class="formrow"><label>Name<input id="un"></label><label>Role<select id="ur"><option>Front Office</option><option>Housekeeping</option><option>Finance</option><option>Sales</option><option>Admin</option></select></label><button class="btn" data-act="userAdd">Add user</button></div></div>
+  <div class="card"><h3>Role permissions</h3><table><thead><tr><th>Module</th><th>Admin</th><th>Front Office</th><th>Housekeeping</th><th>Finance</th></tr></thead><tbody>
+  ${[["Reservations","Yes","Yes","No","View"],["Front office","Yes","Yes","No","No"],["Housekeeping","Yes","View","Yes","No"],["Finance","Yes","Payments only","No","Yes"],["Rates","Yes","View","No","No"],["Audit log","Yes","No","No","Yes"]].map(r=>`<tr>${r.map(x=>`<td>${x}</td>`).join("")}</tr>`).join("")}</tbody></table></div>
+  <div class="card"><h3>Audit log</h3><table><thead><tr><th>Time</th><th>User</th><th>Action</th></tr></thead><tbody>
+  ${S.audit.slice(0,25).map(a=>`<tr><td>${a.t}</td><td>${esc(a.u)}</td><td>${esc(a.msg)}</td></tr>`).join("")}</tbody></table></div>
+  <div class="card"><h3>Session</h3><button class="btn ghost" data-act="logout">Sign out</button></div>`;
+}
+
+function vSettings(){
+  return `${msgBanner()}<div class="grid k2"><div class="card"><h3>Property</h3><div class="grid" style="gap:10px">
+    <label>Hotel name<input id="sh" value="${esc(S.hotel)}" style="width:100%"></label>
+    <label>Currency<select id="sc" style="width:100%">${["INR","USD","EUR"].map(c=>`<option ${c===S.currency?"selected":""}>${c}</option>`).join("")}</select></label>
+    <label>Check-in time<input id="si" value="${S.ckin}"></label>
+    <label>Check-out time<input id="so" value="${S.ckout}"></label>
+    <label>Tax %<input id="st" type="number" value="${S.tax}"></label>
+    <div class="row"><button class="btn" data-act="saveSettings">Save settings</button></div></div></div>
+  <div class="card"><h3>Properties</h3><div class="muted">Switch the property you are working on. All data in this demo belongs to the first property.</div>
+    <div class="formrow"><label>Active property<select data-chg="switchProp">${S.props.map((p,i)=>`<option value="${i}" ${i===S.prop?"selected":""}>${esc(p)}</option>`).join("")}</select></label></div>
+    <div class="muted" style="margin-top:10px">In the full product, each property has its own inventory, rates and ledger, and group reports combine them.</div></div></div>`;
+}
+
+function vTape(){
+  const days=[22,23,24,25,26,27,28].map(d=>"2026-12-"+String(d).padStart(2,"0"));
+  return `${msgBanner()}<div class="card" style="overflow:auto"><h3>Tape chart, next 7 days</h3><table style="min-width:760px"><thead><tr><th>Room</th>${days.map(d=>`<th>${d.slice(5)}</th>`).join("")}</tr></thead><tbody>${S.rooms.map(rm=>`<tr><td><b>${rm.no}</b><div class="muted">${esc(rm.type)}</div></td>${days.map(d=>{const r=S.reservations.find(x=>x.room===rm.no&&x.status!=="Cancelled"&&x.status!=="Checked out"&&x.ci<=d&&x.co>d);const bg=r?(r.status==="Checked in"?"#ccfbf1":"#e0f2fe"):(rm.status==="Out of order"?"#fee2e2":"#fff");return `<td style="background:${bg};font-size:12px">${r?esc(r.guest.split(" ")[0]):""}</td>`;}).join("")}</tr>`).join("")}</tbody></table><div class="muted" style="margin-top:8px">Teal: in-house. Blue: confirmed or pending. Red: out of order. Move bookings from Reservations or Front office.</div></div>`;
+}
+
+function vGroups(){
+  return `${msgBanner()}<div class="card"><h3>Group blocks</h3><table><thead><tr><th>Group</th><th>Room type</th><th>Dates</th><th>Rooms blocked</th><th>Picked up</th><th>Remaining</th><th></th></tr></thead><tbody>${S.groups.map(g=>`<tr><td><b>${esc(g.name)}</b></td><td>${esc(g.type)}</td><td>${g.ci} to ${g.co}</td><td>${g.rooms}</td><td>${g.booked}</td><td>${Math.max(0,g.rooms-g.booked)}</td><td><button class="btn sm" data-act="groupPick" data-id="${g.id}">Pick up one room</button></td></tr>`).join("")||'<tr><td colspan=7 class="muted">No groups</td></tr>'}</tbody></table><div class="muted" style="margin-top:8px">Each pickup books one room of the block for the group, so the remaining count falls. Cut-off and rooming lists are in the full product.</div></div>
+  <div class="card"><h3>Create group block</h3><div class="formrow"><label>Group name<input id="gbn"></label><label>Room type<select id="gbt">${TYPES.map(([t])=>`<option>${t}</option>`).join("")}</select></label><label>Rooms<input id="gbr" type="number" value="3" style="width:80px"></label><label>Check-in<input id="gbi" type="date" value="2026-12-28"></label><label>Check-out<input id="gbo" type="date" value="2026-12-30"></label><button class="btn" data-act="groupAdd">Create block</button></div></div>`;
+}
+
+function vAudit(){
+  const total=S.rooms.length, occ=S.rooms.filter(r=>r.status==="Occupied").length;
+  const roomRev=S.reservations.filter(r=>r.status==="Checked in"||r.status==="Checked out").reduce((a,r)=>a+roomRateOf(r),0);
+  const unsettled=S.reservations.filter(r=>r.status==="Checked in"&&balOf(r)>0.5).length;
+  const closed=S.nightAudits.some(a=>a.date===TODAY);
+  return `${msgBanner()}<div class="grid k4"><div class="card stat"><div class="l">Business date</div><div class="v">${TODAY}</div></div><div class="card stat"><div class="l">Occupancy</div><div class="v">${Math.round(occ/total*100)}%</div></div><div class="card stat"><div class="l">ADR</div><div class="v">${fmt(occ?roomRev/occ:0)}</div></div><div class="card stat"><div class="l">RevPAR</div><div class="v">${fmt(roomRev/total)}</div><div class="d">Room revenue per available room</div></div></div>
+  <div class="card"><h3>Night audit</h3><div class="muted">Closes the business date: posts the room revenue summary, lists in-house folios with a balance, and stops a second close for the same date.</div><div class="muted" style="margin-top:8px">In-house folios with a balance due: ${unsettled}</div><div class="row" style="margin-top:10px"><button class="btn" data-act="nightAudit" ${closed?"disabled":""}>${closed?"Audit already closed for today":"Run night audit"}</button></div></div>
+  <div class="card"><h3>Closed audits</h3><table><thead><tr><th>Date</th><th>Occupied rooms</th><th>Room revenue</th></tr></thead><tbody>${S.nightAudits.map(a=>`<tr><td>${a.date}</td><td>${a.occ}</td><td>${fmt(a.revenue)}</td></tr>`).join("")||'<tr><td colspan=3 class="muted">None yet</td></tr>'}</tbody></table></div>`;
+}
+
+function vPOS(){
+  const inh=S.reservations.filter(r=>r.status==="Checked in");
+  return `${msgBanner()}<div class="grid k2"><div class="card"><h3>Post a charge to a folio</h3>
+    <div class="formrow"><label>In-house guest<select id="pxr">${inh.map(r=>`<option value="${r.id}">${esc(r.guest)} &middot; room ${r.room}</option>`).join("")||'<option value="">No in-house guests</option>'}</select></label><label>Item<select id="pxi">${MENU.map((m,i)=>`<option value="${i}">${esc(m[0])}: ${esc(m[1])} (${fmt(m[2])})</option>`).join("")}</select></label><label>Qty<input id="pxq" type="number" value="1" style="width:80px"></label><button class="btn" data-act="postPOS">Post to folio</button></div>
+    <div class="muted" style="margin-top:8px">Restaurant, laundry and minibar charges post to the guest folio, with tax at the property rate, and to the matching revenue account.</div></div>
+  <div class="card"><h3>Outlets and services</h3><table><thead><tr><th>Outlet</th><th>Item</th><th>Price</th></tr></thead><tbody>${MENU.map(m=>`<tr><td>${m[0]}</td><td>${esc(m[1])}</td><td>${fmt(m[2])}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
+
+function vMaint(){
+  const cols=["To do","In progress","Done"];
+  return `${msgBanner()}<div class="board">${cols.map(c=>`<div class="col"><h4><span>${c}</span><span class="muted">${S.workOrders.filter(w=>w.status===c).length}</span></h4>${S.workOrders.filter(w=>w.status===c).map(w=>`<div class="item"><b>Room ${w.room} &middot; ${esc(w.issue)}</b><div class="muted">Priority ${esc(w.priority)} &middot; ${esc(w.assignee)}</div><div class="row" style="margin-top:6px">${cols.filter(x=>x!==c).map(x=>`<button class="btn sm ghost" data-act="woMove" data-id="${w.id}" data-to="${x}">${x}</button>`).join("")}</div></div>`).join("")||'<div class="muted">Empty</div>'}</div>`).join("")}</div>
+  <div class="card" style="margin-top:14px"><h3>Log work order</h3><div class="formrow"><label>Room<select id="wr">${roomOpts()}</select></label><label>Issue<input id="wi" placeholder="e.g. AC not cooling"></label><label>Priority<select id="wp"><option>High</option><option>Medium</option><option>Low</option></select></label><label>Assignee<input id="wa" value="Engineering"></label><button class="btn" data-act="woAdd">Log work order</button></div></div>`;
+}
+
+function vService(){
+  return `${msgBanner()}<div class="card"><table><thead><tr><th>Room</th><th>Request</th><th>Status</th><th>Set status</th></tr></thead><tbody>${S.requests.map(q=>`<tr><td>${q.room}</td><td>${esc(q.type)}</td><td>${pill(q.status)}</td><td><select data-chg="reqStatus" data-id="${q.id}">${statusOpts(q.status,["To do","In progress","Done"])}</select></td></tr>`).join("")}</tbody></table></div>
+  <div class="card"><h3>Log a request or complaint</h3><div class="formrow"><label>Room<select id="qr">${roomOpts()}</select></label><label>Request<input id="qt" placeholder="e.g. extra towels, taxi, noise complaint"></label><button class="btn" data-act="reqAdd">Log request</button></div><div class="muted" style="margin-top:8px">Concierge, transfers, lost and found and complaints are tracked here with status and assignment.</div></div>`;
+}
+
+function vInv(){
+  return `${msgBanner()}<div class="card"><table><thead><tr><th>Item</th><th>Stock</th><th>Minimum</th><th>Status</th><th></th></tr></thead><tbody>${S.stock.map(s=>`<tr><td><b>${esc(s.item)}</b></td><td>${s.qty} ${s.unit}</td><td>${s.min}</td><td>${pill(s.qty<s.min?"Low stock":"In stock")}</td><td><button class="btn sm ghost" data-act="stockIn" data-id="${s.id}">Receive 10</button> <button class="btn sm" data-act="stockOut" data-id="${s.id}">Issue 1</button></td></tr>`).join("")}</tbody></table><div class="muted" style="margin-top:8px">Stock falls when items are issued to rooms or outlets, and low stock is flagged against the minimum. Purchase orders and goods receipts are in the full product.</div></div>`;
+}
+
+function vStaff(){
+  return `${msgBanner()}<div class="card"><table><thead><tr><th>Name</th><th>Department</th><th>Shift</th><th>Attendance</th><th></th></tr></thead><tbody>${S.staff.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.dept)}</td><td>${esc(s.shift)}</td><td>${pill(s.present?"Present":"Absent")}</td><td><button class="btn sm ghost" data-act="toggleStaff" data-id="${s.id}">Mark ${s.present?"absent":"present"}</button></td></tr>`).join("")}</tbody></table><div class="muted" style="margin-top:8px">Shift scheduling, leave approvals and payroll are in the full product.</div></div>`;
+}
+
+function vMisc(){
+  const ap=S.expenses.reduce((a,x)=>a+x.amt,0);
+  return `${msgBanner()}<div class="grid k2"><div class="card"><h3>Miscellaneous sales (receivable)</h3><div class="formrow"><label>Item<input id="ms" placeholder="e.g. event hall hire"></label><label>Amount<input id="msa" type="number" style="width:120px"></label><button class="btn" data-act="miscSale">Post sale</button></div><div class="muted" style="margin-top:8px">Posts to accounts receivable against the guest or company.</div></div>
+  <div class="card"><h3>Expenses (payable)</h3><table><thead><tr><th>Expense</th><th>Category</th><th style="text-align:right">Amount</th></tr></thead><tbody>${S.expenses.map(x=>`<tr><td>${esc(x.desc)}</td><td>${esc(x.cat)}</td><td style="text-align:right">${fmt(x.amt)}</td></tr>`).join("")}</tbody></table><div class="row" style="margin-top:8px"><b>Total expenses: ${fmt(ap)}</b></div><div class="formrow"><label>Description<input id="xd"></label><label>Amount<input id="xa" type="number" style="width:120px"></label><button class="btn" data-act="expAdd">Record expense</button></div></div></div>`;
+}
+
+function vLoyal(){
+  const tiers={};S.guests.forEach(g=>tiers[g.tier]=(tiers[g.tier]||0)+1);
+  return `${msgBanner()}<div class="grid k3">${Object.entries(tiers).map(([k,v])=>`<div class="card stat"><div class="l">${k} members</div><div class="v">${v}</div></div>`).join("")}</div>
+  <div class="grid k2"><div class="card"><h3>Guest feedback</h3>${S.feedback.map(f=>`<div class="item"><b>${esc(f.guest)}</b> &middot; ${f.rating}/5<div class="muted">${esc(f.comment)}</div></div>`).join("")||'<div class="muted">None yet</div>'}<div class="formrow"><label>Guest<input id="fg"></label><label>Rating<select id="fr"><option>5</option><option>4</option><option>3</option><option>2</option><option>1</option></select></label><label>Comment<input id="fc"></label><button class="btn" data-act="fbAdd">Record feedback</button></div></div>
+  <div class="card"><h3>Offers and messages</h3><div class="muted">Send an offer to a loyalty tier. In this demo sends are logged, not delivered. The full product sends by email, SMS or WhatsApp.</div><div class="row" style="margin-top:10px"><button class="btn" data-act="offer" data-tier="Gold">Send Gold offer</button><button class="btn ghost" data-act="offer" data-tier="Platinum">Send Platinum offer</button></div><div style="margin-top:12px">${S.comms.slice(0,6).map(c=>`<div class="item">${c.t} &middot; ${esc(c.msg)}</div>`).join("")}</div></div></div>`;
+}
+
+const VIEWS={dash:vDash,guests:vGuests,res:vRes,front:vFront,rooms:vRooms,rates:vRates,hk:vHk,agents:vAgents,corp:vCorp,finance:vFinance,channels:vChannels,reports:vReports,admin:vAdmin,settings:vSettings,tape:vTape,groups:vGroups,pos:vPOS,maint:vMaint,service:vService,inv:vInv,staff:vStaff,misc:vMisc,loyal:vLoyal,audit:vAudit};
+
+function render(){
+  document.querySelectorAll("#nav button").forEach(b=>b.classList.toggle("on",b.dataset.nav===S.ui.tab));
+  $("title").textContent=TITLES[S.ui.tab];
+  $("sub").textContent=TODAY+" · "+S.hotel+(S.loggedIn?" · "+(S.user||"Demo user"):"");
+  $("view").innerHTML=S.loggedIn?VIEWS[S.ui.tab]():vLogin();
+}
+
+/* ---------- actions ---------- */
+const MENU=[["Restaurant","Club sandwich",650],["Restaurant","Masala chai",120],["Restaurant","Dinner buffet",1800],["Laundry","Shirt wash and press",250],["Laundry","Suit dry clean",900],["Minibar","Soft drink",150],["Minibar","Snack pack",400]];
+const MENU_ACCT={Restaurant:"F&B revenue",Laundry:"Laundry revenue",Minibar:"Minibar revenue"};
+function seedExtra(){
+  if(S.stock)return;
+  S.groups=[{id:"gr1",name:"Acme Ltd offsite",type:"Executive Suite",rooms:2,ci:"2026-12-27",co:"2026-12-30",booked:0}];
+  S.events=[];
+  S.workOrders=[{id:"w1",room:"203",issue:"AC not cooling",priority:"High",status:"In progress",assignee:"Engineering"},{id:"w2",room:"304",issue:"Bathroom tap leak",priority:"Medium",status:"To do",assignee:"Engineering"}];
+  S.requests=[{id:"q1",room:"301",type:"Extra pillows",status:"To do"},{id:"q2",room:"101",type:"Airport transfer 6 am",status:"Done"}];
+  S.stock=[{id:"s1",item:"Bath towels",unit:"pcs",qty:40,min:25},{id:"s2",item:"Mineral water 1L",unit:"bottles",qty:60,min:50},{id:"s3",item:"Coffee pods",unit:"pcs",qty:18,min:30}];
+  S.staff=[{id:"f1",name:"Ravi Kumar",dept:"Front Office",shift:"Morning 06-14",present:true},{id:"f2",name:"Lakshmi P",dept:"Housekeeping",shift:"Morning 07-15",present:true},{id:"f3",name:"Arjun M",dept:"F&B",shift:"Evening 14-22",present:false}];
+  S.expenses=[{id:"x1",desc:"Laundry chemicals vendor",cat:"Housekeeping",amt:18500}];
+  S.feedback=[{id:"fb1",guest:"Daniel Smith",rating:5,comment:"Excellent check-in"},{id:"fb2",guest:"Sofia Rossi",rating:4,comment:"Lovely stay, breakfast could be faster"}];
+  S.nightAudits=[];S.comms=[];
+}
+const ACT={
+  postPOS(){
+    const r=resOf($("pxr").value);if(!r){say("No in-house guest to charge.",1);return;}
+    const item=MENU[+$("pxi").value];const q=Math.max(1,+$("pxq").value||1);
+    const base=item[2]*q,tax=Math.round(base*S.tax/100);
+    r.charges.push({desc:q+" x "+item[1],amt:base,k:"misc"},{desc:"Tax "+S.tax+"%",amt:tax,k:"tax"});
+    post(r.id+" "+item[1],"Guest receivable",MENU_ACCT[item[0]],base);post(r.id+" tax","Guest receivable","Tax payable",tax);
+    log("Posted "+q+" x "+item[1]+" to "+r.id);say("Posted "+q+" x "+item[1]+" to "+r.guest+"'s folio. Total "+fmt(base+tax)+".");
+  },
+  groupAdd(){
+    const n=$("gbn").value.trim();if(!n){say("Enter a group name.",1);return;}
+    if(!($("gbi").value&&$("gbo").value&&$("gbo").value>$("gbi").value)){say("Check-out must be after check-in.",1);return;}
+    S.groups.unshift({id:uid("gr"),name:n,type:$("gbt").value,rooms:Math.max(1,+$("gbr").value||1),ci:$("gbi").value,co:$("gbo").value,booked:0});
+    log("Group block created: "+n);say("Group block saved.");
+  },
+  groupPick(d){
+    const g=S.groups.find(x=>x.id===d.id);
+    if(g.booked>=g.rooms){say(g.name+" is fully picked up.",1);return;}
+    const room=S.rooms.find(r=>r.type===g.type&&r.status!=="Out of order"&&!S.reservations.some(x=>x.room===r.no&&x.status!=="Cancelled"&&x.status!=="Checked out"&&g.ci<x.co&&g.co>x.ci));
+    if(!room){say("No "+g.type+" is free for "+g.ci+" to "+g.co+".",1);return;}
+    const r=makeRes({guest:g.name+" (group)",gid:"",room:room.no,type:g.type,ci:g.ci,co:g.co,plan:"Corporate",status:"Confirmed",source:"Corporate"});
+    r.group=g.id;g.booked++;
+    log("Group pickup "+r.id+" for "+g.name);say("Room "+room.no+" picked up for "+g.name+" ("+r.id+").");
+  },
+  nightAudit(){
+    if(S.nightAudits.some(a=>a.date===TODAY)){say("Audit already closed for today.",1);return;}
+    const occ=S.rooms.filter(r=>r.status==="Occupied").length;
+    const revenue=S.reservations.filter(r=>r.status==="Checked in"||r.status==="Checked out").reduce((a,r)=>a+roomRateOf(r),0);
+    S.nightAudits.unshift({date:TODAY,occ,revenue});
+    log("Night audit closed for "+TODAY);say("Night audit closed. "+occ+" rooms occupied.");
+  },
+  woMove(d){const w=S.workOrders.find(x=>x.id===d.id);w.status=d.to;log("Work order for room "+w.room+" moved to "+d.to);say("Work order updated.");},
+  woAdd(){
+    const issue=$("wi").value.trim();if(!issue){say("Describe the issue.",1);return;}
+    S.workOrders.unshift({id:uid("w"),room:$("wr").value,issue,priority:$("wp").value,status:"To do",assignee:$("wa").value||"Engineering"});
+    log("Work order logged for room "+$("wr").value);say("Work order logged.");
+  },
+  reqAdd(){
+    const t=$("qt").value.trim();if(!t){say("Enter the request.",1);return;}
+    S.requests.unshift({id:uid("q"),room:$("qr").value,type:t,status:"To do"});
+    log("Guest request logged for room "+$("qr").value);say("Request logged.");
+  },
+  stockIn(d){const s=S.stock.find(x=>x.id===d.id);s.qty+=10;log("Received 10 "+s.item);say("Stock updated.");},
+  stockOut(d){const s=S.stock.find(x=>x.id===d.id);s.qty=Math.max(0,s.qty-1);log("Issued 1 "+s.item);say("Stock updated.");},
+  toggleStaff(d){const s=S.staff.find(x=>x.id===d.id);s.present=!s.present;log(s.name+" marked "+(s.present?"present":"absent"));say("Attendance updated.");},
+  miscSale(){
+    const desc=$("ms").value.trim(),amt=+$("msa").value;
+    if(!desc||!(amt>0)){say("Enter an item and an amount.",1);return;}
+    post("Misc sale: "+desc,"Guest receivable","Misc revenue",amt);log("Misc sale posted: "+desc);say("Misc sale posted.");
+  },
+  expAdd(){
+    const desc=$("xd").value.trim(),amt=+$("xa").value;
+    if(!desc||!(amt>0)){say("Enter a description and an amount.",1);return;}
+    S.expenses.unshift({id:uid("x"),desc,cat:"General",amt});post(desc,"Operating expense","Accounts payable",amt);
+    log("Expense recorded: "+desc);say("Expense recorded.");
+  },
+  fbAdd(){
+    const g=$("fg").value.trim(),c=$("fc").value.trim();if(!g){say("Enter the guest name.",1);return;}
+    S.feedback.unshift({id:uid("fb"),guest:g,rating:+$("fr").value,comment:c});log("Feedback recorded from "+g);say("Feedback recorded.");
+  },
+  offer(d){
+    const n=S.guests.filter(g=>g.tier===d.tier).length;
+    S.comms.unshift({t:nowT(),msg:d.tier+" offer logged for "+n+" guest(s)"});log(d.tier+" offer sent to "+n+" guests");say(d.tier+" offer logged for "+n+" guests.");
+  },
+  login(){S.loggedIn=true;S.user="Front Desk (demo)";log("Signed in");say("Signed in as front desk (demo).");},
+  logout(){S.loggedIn=false;log("Signed out");say("");},
+  reset(){S=seed();seedExtra();say("Demo data restored.");},
+  foTab(d){S.ui.foTab=d.t;say("");},
+  toggleNew(){S.ui.newRes=!S.ui.newRes;say("");},
+  addGuest(){
+    const n=$("gn").value.trim();if(!n){say("Enter a guest name.",1);return;}
+    S.guests.unshift({id:uid("g"),name:n,email:$("ge").value,phone:$("gp").value,country:$("gc").value||"-",tier:$("gt").value,notes:""});
+    log("Guest profile created: "+n);say("Guest saved.");
+  },
+  saveRes(){
+    const g=$("rg").value.trim();if(!g){say("Enter a guest name.",1);return;}
+    const room=roomOf($("rr").value);const ci=$("ri").value,co=$("ro").value;
+    if(!ci||!co||co<=ci){say("Check-out must be after check-in.",1);return;}
+    const n=nights(ci,co);
+    const min=S.restr[room.type]||1;
+    if(n<min){say(room.type+" needs a minimum stay of "+min+" night(s).",1);return;}
+    const clash=S.reservations.find(r=>r.room===room.no&&r.status!=="Cancelled"&&r.status!=="Checked out"&&ci<r.co&&co>r.ci);
+    if(clash){say("Room "+room.no+" is already booked "+clash.ci+" to "+clash.co+" ("+clash.id+").",1);return;}
+    let gid=(S.guests.find(x=>x.name.toLowerCase()===g.toLowerCase())||{}).id;
+    if(!gid){gid=uid("g");S.guests.unshift({id:gid,name:g,email:"",phone:"",country:"-",tier:"Silver",notes:""});}
+    const r=makeRes({guest:g,gid,room:room.no,type:room.type,ci,co,plan:$("rp").value,status:"Pending",source:$("rs").value,agent:$("ra").value,corp:$("rc").value});
+    S.ui.newRes=false;log("Reservation "+r.id+" created for "+g);say("Reservation "+r.id+" created. Total "+fmt(chargesOf(r))+" including tax.");
+  },
+  checkin(d){
+    const r=resOf(d.id);const room=roomOf(r.room);
+    if(room.status==="Out of order"){say("Room "+room.no+" is out of order. Move the guest first.",1);return;}
+    if(room.status==="Occupied"&&S.reservations.some(x=>x.id!==r.id&&x.room===room.no&&x.status==="Checked in")){say("Room "+room.no+" is already occupied.",1);return;}
+    r.status="Checked in";room.status="Occupied";log(r.guest+" checked in to room "+room.no);say(r.guest+" checked in to room "+room.no+".");
+  },
+  checkout(d){
+    const r=resOf(d.id);const b=balOf(r);
+    if(b>0.5){say("Balance due "+fmt(b)+" on "+r.id+". Record a payment in Finance before check-out.",1);return;}
+    const room=roomOf(r.room);r.status="Checked out";
+    if(room){room.status="Dirty";S.tasks.unshift({id:uid("t"),room:room.no,type:"Cleaning",status:"To do",assignee:"Housekeeping A"});}
+    log(r.guest+" checked out of room "+r.room+"; cleaning task created");say(r.guest+" checked out. Room "+r.room+" sent to housekeeping.");
+  },
+  transfer(d){
+    const r=resOf(d.id);const sel=$("tr-"+r.id);const nr=roomOf(sel.value);
+    if(!nr||nr.status!=="Vacant"){say("Choose a vacant room.",1);return;}
+    const old=roomOf(r.room);old.status="Dirty";nr.status="Occupied";const from=r.room;r.room=nr.no;
+    S.tasks.unshift({id:uid("t"),room:from,type:"Cleaning",status:"To do",assignee:"Housekeeping A"});
+    log(r.guest+" moved from room "+from+" to "+nr.no);say("Moved "+r.guest+" from room "+from+" to "+nr.no+".");
+  },
+  addCharge(d){
+    const r=resOf(d.id);const desc=$("cd-"+r.id).value.trim();const amt=+$("ca-"+r.id).value;
+    if(!desc||!(amt>0)){say("Enter a description and an amount.",1);return;}
+    r.charges.push({desc,amt,k:"misc"});post(r.id+" "+desc,"Guest receivable","Room revenue",amt);
+    log("Charge posted to "+r.id+": "+desc);say("Charge posted to "+r.id+".");
+  },
+  addPay(d){
+    const r=resOf(d.id);const amt=+$("pa-"+r.id).value;const m=$("pm-"+r.id).value;
+    if(!(amt>0)){say("Enter a payment amount.",1);return;}
+    r.payments.push({method:m,amt});post(r.id+" payment ("+m+")","Bank","Guest receivable",amt);
+    log("Payment of "+fmt(amt)+" recorded on "+r.id);say("Payment recorded. Balance now "+fmt(balOf(r))+".");
+  },
+  refund(d){
+    const r=resOf(d.id);const amt=+$("ra-"+r.id).value;const paid=paidOf(r);
+    if(!(amt>0)){say("Enter a refund amount.",1);return;}
+    if(amt>paid){say("Refund exceeds the amount paid ("+fmt(paid)+").",1);return;}
+    r.refunds.push({amt});post(r.id+" refund","Guest receivable","Bank",amt);
+    log("Refund of "+fmt(amt)+" issued on "+r.id);say("Refund issued on "+r.id+".");
+  },
+  settle(d){
+    const a=S.agents.find(x=>x.id===d.id);if(!a||a.settled)return;
+    const base=S.reservations.filter(r=>r.agent===a.id&&r.status!=="Cancelled").reduce((x,r)=>x+roomRateOf(r),0);
+    const com=Math.round(base*a.pct/100);a.settled=true;
+    post("Commission due to "+a.name,"Commission expense","Agent payable",com);
+    log("Commission settled for "+a.name+": "+fmt(com));say("Commission of "+fmt(com)+" settled for "+a.name+".");
+  },
+  agentAdd(){
+    const n=$("an").value.trim();if(!n){say("Enter an agency name.",1);return;}
+    S.agents.push({id:uid("a"),name:n,pct:+$("ap").value||0,settled:false});log("Travel agent added: "+n);say("Agent saved.");
+  },
+  corpAdd(){
+    const n=$("cn").value.trim();if(!n){say("Enter a company name.",1);return;}
+    S.corps.push({id:uid("c"),name:n,limit:+$("cl").value||0});log("Corporate account added: "+n);say("Corporate account saved.");
+  },
+  corpInv(d){
+    const c=S.corps.find(x=>x.id===d.id);
+    const out=S.reservations.filter(r=>r.corp===c.id&&r.status!=="Cancelled").reduce((a,r)=>a+Math.max(0,balOf(r)),0);
+    if(out<=0){say("Nothing outstanding for "+c.name+".",1);return;}
+    S.invoices.unshift({no:"INV-"+(1001+S.invoices.length),name:c.name,amt:out,status:"Issued",date:TODAY,kind:"corp"});
+    log("Invoice raised for "+c.name+": "+fmt(out));say("Invoice raised for "+c.name+" for "+fmt(out)+".");
+  },
+  hkMove(d){
+    const t=S.tasks.find(x=>x.id===d.id);t.status=d.to;
+    const rm=roomOf(t.room);if(t.status==="Done"&&t.type==="Cleaning"&&rm&&rm.status==="Dirty"){rm.status="Vacant";}
+    log("Task for room "+t.room+" moved to "+d.to);say("Room "+t.room+" task moved to "+d.to+".");
+  },
+  hkAdd(){
+    S.tasks.unshift({id:uid("t"),room:$("hr").value,type:$("ht").value,status:"To do",assignee:$("ha").value||"Unassigned"});
+    log("Housekeeping task added for room "+$("hr").value);say("Task added.");
+  },
+  sync(d){
+    const c=S.channels.find(x=>x.name===d.name);if(!c.on){say(c.name+" is paused. Resume it first.",1);return;}
+    c.last=nowT();S.syncLog.unshift({t:c.last,ch:c.name,what:"Pushed availability and rates; pulled new bookings",res:"OK"});S.syncLog=S.syncLog.slice(0,30);
+    log("Channel synced: "+c.name);say(c.name+" synced.");
+  },
+  toggleCh(d){const c=S.channels.find(x=>x.name===d.name);c.on=!c.on;c.status=c.on?"Connected":"Paused";log(c.name+(c.on?" resumed":" paused"));say(c.name+(c.on?" resumed.":" paused."));},
+  simOTA(){
+    const free=S.rooms.find(r=>r.type==="Ocean View"&&r.status!=="Out of order"&&!S.reservations.some(x=>x.room===r.no&&x.status!=="Cancelled"&&x.status!=="Checked out"&&"2026-12-26"<x.co&&"2026-12-28">x.ci));
+    if(!free){
+      S.syncLog.unshift({t:nowT(),ch:"Booking.com",what:"OVERBOOKING ALERT: no Ocean View room free for 26 to 28 Dec",res:"Manual"});
+      log("Overbooking alert raised from Booking.com");
+      say("Overbooking alert: no Ocean View room is free for 26 to 28 Dec. The booking is held for manual review, not double-booked.",1);return;
+    }
+    const r=makeRes({guest:"Booking.com guest",gid:"",room:free.no,type:free.type,ci:"2026-12-26",co:"2026-12-28",plan:"Breakfast",status:"Confirmed",source:"OTA"});
+    S.syncLog.unshift({t:nowT(),ch:"Booking.com",what:"Booking received and matched to room "+free.no+" ("+r.id+")",res:"OK"});
+    log("OTA booking "+r.id+" received from Booking.com");say("OTA booking "+r.id+" created for room "+free.no+".");
+  },
+  userAdd(){const n=$("un").value.trim();if(!n){say("Enter a name.",1);return;}S.users.push({name:n,role:$("ur").value,status:"Active"});log("User added: "+n);say("User added.");},
+  saveSettings(){
+    S.hotel=$("sh").value||S.hotel;S.currency=$("sc").value;S.ckin=$("si").value;S.ckout=$("so").value;S.tax=+$("st").value||0;
+    log("Property settings saved");say("Settings saved.");
+  },
+  copyCsv(){
+    const box=$("csvbox");box.select();
+    try{navigator.clipboard.writeText(box.value).then(()=>{S.ui.msg="CSV copied. Paste it into a spreadsheet.";S.ui.msgWarn=false;render();},()=>{S.ui.msg="Select the text above and copy it with Ctrl+C or Cmd+C.";S.ui.msgWarn=true;render();});}
+    catch(e){say("Select the text above and copy it with Ctrl+C or Cmd+C.",1);}
+  }
+};
+const CHG={
+  reqStatus(el){const q=S.requests.find(x=>x.id===el.dataset.id);q.status=el.value;log("Request for room "+q.room+" set to "+el.value);say("Request updated.");},
+  resStatus(el){const r=resOf(el.dataset.id);r.status=el.value;log(r.id+" status set to "+el.value);say(r.id+" is now "+el.value+".");},
+  roomStatus(el){const rm=roomOf(el.dataset.no);rm.status=el.value;log("Room "+rm.no+" set to "+el.value);say("Room "+rm.no+" set to "+el.value+".");},
+  rate(el){S.rates[el.dataset.t][el.dataset.p]=+el.value||0;log("Rate changed: "+el.dataset.t+" "+el.dataset.p+" to "+fmt(+el.value));say("Rate saved. Applies to new bookings.");},
+  minstay(el){S.restr[el.dataset.t]=Math.max(1,+el.value||1);log("Minimum stay changed: "+el.dataset.t);say("Minimum stay saved.");},
+  pickFolio(el){S.ui.folio=el.value;say("");},
+  switchProp(el){S.prop=+el.value;log("Switched to "+S.props[S.prop]);say("Now working on "+S.props[S.prop]+".");}
+};
+
+document.addEventListener("click",e=>{
+  const nav=e.target.closest("[data-nav]");
+  if(nav){S.ui.tab=nav.dataset.nav;say("");save();render();return;}
+  const el=e.target.closest("[data-act]");
+  if(!el)return;
+  const fn=ACT[el.dataset.act];
+  if(fn){fn(el.dataset);save();render();}
+});
+document.addEventListener("change",e=>{
+  const el=e.target;
+  if(el.dataset&&el.dataset.chg&&CHG[el.dataset.chg]){CHG[el.dataset.chg](el);save();render();}
+});
+document.addEventListener("input",e=>{
+  if(e.target.id==="gq"){const q=e.target.value.toLowerCase();document.querySelectorAll("[data-row]").forEach(r=>r.style.display=r.dataset.row.includes(q)?"":"none");}
+});
+
+S=load();
+seedExtra();
+render();
+</script>
+</body>
 </html>
