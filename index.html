@@ -457,7 +457,14 @@ function vInv(){
 }
 
 function vStaff(){
-  return `${msgBanner()}<div class="card"><table><thead><tr><th>Name</th><th>Department</th><th>Shift</th><th>Attendance</th><th></th></tr></thead><tbody>${S.staff.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.dept)}</td><td>${esc(s.shift)}</td><td>${pill(s.present?"Present":"Absent")}</td><td><button class="btn sm ghost" data-act="toggleStaff" data-id="${s.id}">Mark ${s.present?"absent":"present"}</button></td></tr>`).join("")}</tbody></table><div class="muted" style="margin-top:8px">Shift scheduling, leave approvals and payroll are in the full product.</div></div>`;
+  return `${msgBanner()}<div class="card"><h3>Staff roster and attendance</h3><table><thead><tr><th>Name</th><th>Department</th><th>Shift</th><th>Phone</th><th>Clock in</th><th>Clock out</th><th>Attendance</th><th></th></tr></thead><tbody>${S.staff.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td>${esc(s.dept)}</td><td>${esc(s.shift)}</td><td>${esc(s.phone||"-")}</td><td>${s.clockIn||"-"}</td><td>${s.clockOut||"-"}</td><td>${pill(s.present?"Present":"Absent")}</td><td><button class="btn sm ghost" data-act="toggleStaff" data-id="${s.id}">${s.present?"Clock out":"Clock in"}</button></td></tr>`).join("")}</tbody></table></div>
+  <div class="card"><h3>Add staff member</h3><div class="formrow">
+    <label>Name<input id="sn"></label>
+    <label>Department<select id="sd"><option>Front Office</option><option>Housekeeping</option><option>F&amp;B</option><option>Engineering</option><option>Management</option></select></label>
+    <label>Shift<select id="ss"><option>Morning 06-14</option><option>Morning 07-15</option><option>Evening 14-22</option><option>Evening 15-23</option><option>Night 22-06</option></select></label>
+    <label>Phone<input id="sp"></label>
+    <button class="btn" data-act="addStaff">Add staff</button></div>
+    <div class="muted" style="margin-top:8px">Clock in and clock out record the time shown above. Leave approvals and payroll are in the full product.</div></div>`;
 }
 
 function vMisc(){
@@ -550,7 +557,12 @@ const ACT={
     const t=$("rt").value;S.rooms.push({no,type:t,floor:+$("rf").value,status:"Vacant"});S.rooms.sort((a,b)=>a.no.localeCompare(b.no));
     log("Room "+no+" added");say("Room "+no+" added.");
   },
-  toggleStaff(d){const s=S.staff.find(x=>x.id===d.id);s.present=!s.present;log(s.name+" marked "+(s.present?"present":"absent"));say("Attendance updated.");},
+  toggleStaff(d){const s=S.staff.find(x=>x.id===d.id);s.present=!s.present;if(s.present){s.clockIn=nowT();s.clockOut="";}else{s.clockOut=nowT();}log(s.name+(s.present?" clocked in":" clocked out"));say(s.name+(s.present?" clocked in at ":" clocked out at ")+nowT()+".");},
+  addStaff(){
+    const n=$("sn").value.trim();if(!n){say("Enter the staff member's name.",1);return;}
+    S.staff.push({id:uid("f"),name:n,dept:$("sd").value,shift:$("ss").value,phone:$("sp").value.trim(),present:false,clockIn:"",clockOut:""});
+    log("Staff added: "+n);say("Staff member added.");
+  },
   miscSale(){
     const desc=$("ms").value.trim(),amt=+$("msa").value;
     if(!desc||!(amt>0)){say("Enter an item and an amount.",1);return;}
